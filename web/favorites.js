@@ -25,9 +25,9 @@ const write = (list) => localStorage.setItem(KEY, JSON.stringify(list));
 // Merge favourites from a file; same name = replaced by the file's version.
 async function importFile(file) {
   const data = JSON.parse(await file.text());
-  if (data?.format !== FORMAT || !Array.isArray(data.favorites)) throw new Error('dit is geen favorietenbestand van deze app');
+  if (data?.format !== FORMAT || !Array.isArray(data.favorites)) throw new Error('this is not a favorites file from this app');
   const incoming = data.favorites.filter(valid);
-  if (!incoming.length) throw new Error('geen geldige favorieten in dit bestand');
+  if (!incoming.length) throw new Error('no valid favorites in this file');
   const names = new Set(incoming.map((f) => f.name));
   write([...read().filter((f) => !names.has(f.name)), ...incoming]);
   return { added: incoming.length, skipped: data.favorites.length - incoming.length };
@@ -43,35 +43,35 @@ export function initFavorites(root, { getSound, load, download, status }) {
     if (!f) return;
     try {
       const { added, skipped } = await importFile(f);
-      status(`${added} favorieten geladen${skipped ? `, ${skipped} ongeldige overgeslagen` : ''}`, 'ok');
+      status(`${added} favorites loaded${skipped ? `, ${skipped} invalid skipped` : ''}`, 'ok');
       draw();
-    } catch (e) { status(`favorieten laden mislukt: ${e.message}`, 'err'); }
+    } catch (e) { status(`loading favorites failed: ${e.message}`, 'err'); }
   };
   const draw = () => {
     const list = read();
-    const add = iconButton(ICON_ADD, 'Huidige klank bewaren als favoriet', 'add');
+    const add = iconButton(ICON_ADD, 'Save current sound as a favorite', 'add');
     add.onclick = () => {
       const s = getSound();
-      const name = prompt('Naam van deze favoriet:', s.name)?.trim();
+      const name = prompt('Name of this favorite:', s.name)?.trim();
       if (!name) return;
       write([...read().filter((f) => f.name !== name), { name, modules: structuredClone(s.modules), exp: { ...s.exp }, saved: new Date().toISOString() }]);
       draw();
     };
     const chips = list.map((f) => {
-      const b = el('button', { className: 'fav', textContent: f.name, title: `Laden en naar het pedaal sturen (bewaard ${f.saved?.slice(0, 10) ?? ''})` });
+      const b = el('button', { className: 'fav', textContent: f.name, title: `Load and send to the pedal (saved ${f.saved?.slice(0, 10) ?? ''})` });
       b.onclick = () => load({ name: f.name.slice(0, 14), modules: structuredClone(f.modules), exp: { ...f.exp } });
-      const x = el('button', { className: 'del', textContent: '✕', ariaLabel: `${f.name} verwijderen` });
-      x.onclick = () => { if (confirm(`Favoriet "${f.name}" verwijderen?`)) { write(read().filter((g) => g.name !== f.name)); draw(); } };
+      const x = el('button', { className: 'del', textContent: '✕', ariaLabel: `Remove ${f.name}` });
+      x.onclick = () => { if (confirm(`Remove favorite "${f.name}"?`)) { write(read().filter((g) => g.name !== f.name)); draw(); } };
       return el('span', { className: 'chipwrap' }, b, x);
     });
-    const save = iconButton(ICON_SAVE, 'Alle favorieten in één bestand bewaren', 'io');
+    const save = iconButton(ICON_SAVE, 'Save all favorites to one file', 'io');
     save.disabled = !list.length;
     save.onclick = () => download({ format: FORMAT, version: 1, created: new Date().toISOString(), favorites: read() },
-      `dnafx-favorieten-${new Date().toISOString().slice(0, 10)}.json`);
-    const open = iconButton(ICON_OPEN, 'Favorieten uit een bestand toevoegen', 'io');
+      `dnafx-favorites-${new Date().toISOString().slice(0, 10)}.json`);
+    const open = iconButton(ICON_OPEN, 'Add favorites from a file', 'io');
     open.onclick = () => file.click();
-    root.replaceChildren(el('span', { className: 'ttl', textContent: 'Favorieten' }), add, save, open, file,
-      ...(chips.length ? chips : [el('span', { className: 'empty', textContent: 'Nog geen favorieten' })]));
+    root.replaceChildren(el('span', { className: 'ttl', textContent: 'Favorites' }), add, save, open, file,
+      ...(chips.length ? chips : [el('span', { className: 'empty', textContent: 'No favorites yet' })]));
   };
   draw();
 }

@@ -89,7 +89,7 @@ const AMP = MODULES.indexOf('AMP'), CAB = MODULES.indexOf('CAB');
 // What a type is modelled on (amps and cabinets only), for the sound assistant.
 export function basedOn(module, k) {
   if (module === 'AMP') return AMPS[k]?.[1] ?? '';
-  if (module === 'CAB') return CABS[k] ? `${brandOf(CABS[k])} kast` : '';
+  if (module === 'CAB') return CABS[k] ? `${brandOf(CABS[k])} cab` : '';
   return '';
 }
 // New type: keep values that fit its ranges, reset the rest to the minimum.
@@ -148,18 +148,18 @@ export function renderBoard(root, { state, defs, selected, onSelect, onChange, s
   const cab = css(el('div', { className: 'cabinet' }, panel,
     css(el('div', { className: 'grille' }), `background:${look.grille};box-shadow:inset 0 0 0 3px ${look.piping}, inset 0 0 70px rgba(0,0,0,.55)`)),
   `background:${look.tolex};opacity:${aw[0] ? 1 : 0.55}`);
-  const amp = el('section', { className: 'amp', ariaLabel: 'Versterker' },
-    el('label', {}, 'VERSTERKER ', ampSel), el('div', { className: 'handle' }), cab,
-    el('p', {}, el('b', { textContent: tOf(AMP).name }), ` · gemodelleerd naar ${AMPS[at]?.[1] ?? 'onbekend'}`));
+  const amp = el('section', { className: 'amp', ariaLabel: 'Amplifier' },
+    el('label', {}, 'AMPLIFIER ', ampSel), el('div', { className: 'handle' }), cab,
+    el('p', {}, el('b', { textContent: tOf(AMP).name }), ` · modelled on ${AMPS[at]?.[1] ?? 'unknown'}`));
 
   // --- stompboxes ---
   const boxes = MODULES.map((m, i) => {
     const w = state.modules[i], t = tOf(i);
-    const sw = el('button', { className: 'foot', ariaLabel: w[0] ? `Zet ${m} op bypass` : `Zet ${m} aan`, ariaPressed: String(!!w[0]) });
+    const sw = el('button', { className: 'foot', ariaLabel: w[0] ? `Bypass ${m}` : `Switch ${m} on`, ariaPressed: String(!!w[0]) });
     sw.onclick = () => { w[0] = w[0] ? 0 : 1; onChange(i, true, true); };
     if (i === AMP) {
       // The amp is shown big above; here only its place in the chain and its footswitch.
-      const up = el('button', { className: 'up', title: 'De versterker staat hierboven (stap 3 in de keten)', ariaLabel: 'Versterker bewerken' });
+      const up = el('button', { className: 'up', title: 'The amp is shown above (step 3 in the chain)', ariaLabel: 'Edit amplifier' });
       up.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V5"/><path d="M6 11l6-6 6 6"/></svg>';
       up.onclick = () => onSelect(i, true);
       return el('div', { className: `amplink${w[0] ? '' : ' off'}` }, up, el('b', { textContent: 'AMP' }),
@@ -168,7 +168,7 @@ export function renderBoard(root, { state, defs, selected, onSelect, onChange, s
     const { bg, ink, edge, knob: kLook, chip, brand } = paint(state, defs, i);
     const shadow = `0 8px 0 rgba(0,0,0,.45), 0 14px 22px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25)${edge ? `, inset 0 0 0 6px ${edge}` : ''}${i === selected ? ', 0 0 0 3px #0f1114, 0 0 0 6px #f2a93b' : ''}`;
     const knobs = css(el('div', { className: 'knobs' }, ...t.params.slice(0, 4).map((p) => knob(p, w, 2 + p.slot, 32, kLook, (done) => { onSelect(i, false); onChange(i, done); }))), `color:${ink}`);
-    const name = el('button', { className: `chip${chip ? ' dark' : ''}`, ariaLabel: `${m} ${t.name} bewerken`, title: 'Alle knoppen en type' },
+    const name = el('button', { className: `chip${chip ? ' dark' : ''}`, ariaLabel: `Edit ${m} ${t.name}`, title: 'All knobs and type' },
       ...(brand ? [css(el('div', { className: 'br', textContent: brand }), `color:${ink}`)] : []),
       css(el('div', { className: 'nm', textContent: t.name }), `color:${ink}`));
     name.onclick = () => onSelect(i, true);
@@ -205,25 +205,25 @@ export function renderBoard(root, { state, defs, selected, onSelect, onChange, s
     const v = [sys?.[key] ?? 0];
     const k = knob({ ...LEVEL, name: label }, v, 0, 32, { knob: null, mark: '#f4f4f4' }, () => onSys?.(key, v[0]));
     k.title = tip;
-    return el('div', { className: 'port' }, el('div', { className: 'plate' }, k, el('small', { textContent: 'alle presets' })), el('span', { textContent: t }));
+    return el('div', { className: 'port' }, el('div', { className: 'plate' }, k, el('small', { textContent: 'all presets' })), el('span', { textContent: t }));
   };
   // Expression pedal: not in the audio path, so it stands apart after OUT.
   const e = state.exp, active = e.VOL_SWITCH || e.FUN_SWITCH;
-  const expText = [e.VOL_SWITCH ? `volume ${e.VOL_MIN}-${e.VOL_MAX}` : '', e.FUN_SWITCH ? `${MODULES[e.MODULE_CTRL] ?? ''} #${e.PARA_CTRL}` : ''].filter(Boolean).join(' · ') || 'uit';
-  const exp = el('button', { className: 'expp', ariaLabel: `Expressiepedaal: ${expText}. Instellingen openen`, title: 'Expressiepedaal instellen' },
+  const expText = [e.VOL_SWITCH ? `volume ${e.VOL_MIN}-${e.VOL_MAX}` : '', e.FUN_SWITCH ? `${MODULES[e.MODULE_CTRL] ?? ''} #${e.PARA_CTRL}` : ''].filter(Boolean).join(' · ') || 'off';
+  const exp = el('button', { className: 'expp', ariaLabel: `Expression pedal: ${expText}. Open settings`, title: 'Expression pedal settings' },
     el('div', { className: 'treadle' }),
     el('div', { className: 'base' }, el('span', { className: `led${active ? ' on' : ''}` }), el('b', { textContent: 'EXP' }), el('small', { textContent: expText })));
   exp.onclick = () => onExp?.();
   // NS GATE..REVERB sit where a real rig has its effects loop: after the amp.
   const loopStart = MODULES.indexOf('NS GATE');
-  const loop = css(el('div', { className: 'loop', title: 'Deze effecten komen na versterker en kast, zoals in een effect loop' }, el('span', { textContent: 'EFFECT LOOP · na de versterker' })),
+  const loop = css(el('div', { className: 'loop', title: 'These effects come after amp and cab, like in an effects loop' }, el('span', { textContent: 'EFFECTS LOOP · after the amp' })),
     `left:${left(loopStart) - 12}px;width:${left(9) - G - left(loopStart) + 24}px;height:${PH + 30}px`);
   const row = css(el('div', { className: 'row' }, loop, svg,
-    port('IN', 'input', 'INGANG', 'Ingangsniveau van het pedaal (geldt voor alle presets)'), ...boxes,
-    port('OUT', 'otg', 'OTG', 'OTG-uitgangsniveau (USB-audio, geldt voor alle presets)'), exp), `width:${rowW}px;height:${rowH}px;gap:${G}px`);
+    port('IN', 'input', 'INPUT', 'Input level of the pedal (applies to all presets)'), ...boxes,
+    port('OUT', 'otg', 'OTG', 'OTG output level (USB audio, applies to all presets)'), exp), `width:${rowW}px;height:${rowH}px;gap:${G}px`);
   const on = state.modules.filter((w) => w[0]).length;
   root.replaceChildren(amp, el('section', { className: 'board', ariaLabel: 'Pedalboard' }, row),
-    el('p', { className: 'hint', textContent: `Sleep een knop zijwaarts · klik de naam voor het hele pedaal · voetschakelaar = aan/uit · ${on} van 9 actief` }));
+    el('p', { className: 'hint', textContent: `Drag a knob sideways · click the name for the whole pedal · footswitch = on/off · ${on} of 9 active` }));
 }
 
 // One pedal, large, for the popup: every parameter as a knob, type choice, footswitch.
@@ -235,7 +235,7 @@ export function renderPedal(root, { state, defs, i, onChange }) {
     textContent: `${k + 1}. ${x.name}${i === AMP && AMPS[k] ? ' — ' + AMPS[k][1] : ''}` })));
   type.value = w[1];
   type.onchange = () => { setType(state, defs, i, +type.value); onChange(true); };
-  const foot = el('button', { className: 'foot', ariaLabel: w[0] ? 'Zet op bypass' : 'Zet aan', ariaPressed: String(!!w[0]) });
+  const foot = el('button', { className: 'foot', ariaLabel: w[0] ? 'Bypass' : 'Switch on', ariaPressed: String(!!w[0]) });
   foot.onclick = () => { w[0] = w[0] ? 0 : 1; onChange(true); };
   const box = css(el('div', { className: `big${w[0] ? '' : ' off'}` },
     css(el('div', { className: 'head' },

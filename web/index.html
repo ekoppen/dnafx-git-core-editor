@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -160,40 +160,40 @@
 </head>
 <body>
 <header>
-  <button id="side" class="icon" aria-label="Zijbalk in- of uitklappen" title="Zijbalk in-/uitklappen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+  <button id="side" class="icon" aria-label="Show or hide the sidebar" title="Show/hide sidebar"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
   <h1>DNAfx GiT Core</h1>
-  <button id="connect" class="icon" title="Verbind met het pedaal via USB" aria-label="Verbind pedaal"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5"/><path d="M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></svg></button>
-  <span id="status" class="status">niet verbonden</span>
+  <button id="connect" class="icon" title="Connect to the pedal over USB" aria-label="Connect pedal"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5"/><path d="M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></svg></button>
+  <span id="status" class="status">not connected</span>
   <span class="grp">Preset
-    <button id="prev" class="icon" title="Vorige preset" aria-label="Vorige preset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button id="prev" class="icon" title="Previous preset" aria-label="Previous preset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
     <input id="preset" type="number" min="1" max="200" value="1">
-    <button id="next" class="icon" title="Volgende preset" aria-label="Volgende preset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
-    <button id="read" class="icon" title="Huidige preset opnieuw van het pedaal lezen" aria-label="Huidige preset lezen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+    <button id="next" class="icon" title="Next preset" aria-label="Next preset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button id="read" class="icon" title="Read the current preset from the pedal again" aria-label="Read current preset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
   </span>
-  <span class="grp" title="Volume van deze preset (AMP MST)">Volume
+  <span class="grp" title="Volume of this preset (AMP MST)">Volume
     <input id="vol" type="range" min="0" max="100" value="0">
     <output id="volOut" style="width:2.2em;color:var(--on)">0</output>
   </span>
   <span class="grp">
-    <input id="name" maxlength="14" placeholder="Presetnaam">
-    <button id="save" class="needs-idle" title="Opslaan op het pedaal in de gekozen plek (alleen eigen presets P151-P200)" aria-label="Opslaan op het pedaal in"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="6" rx="1"/></svg></button>
+    <input id="name" maxlength="14" placeholder="Preset name">
+    <button id="save" class="needs-idle" title="Save to the pedal in the chosen slot (user presets P151-P200 only)" aria-label="Save to the pedal in"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="6" rx="1"/></svg></button>
     <select id="target"></select>
   </span>
   <span class="grp">
-    <button id="import" class="icon" title="Presetbestand (.phb) openen" aria-label="Presetbestand openen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1"/><path d="M3 7v11a1 1 0 0 0 1 1h13.5a1 1 0 0 0 1-.8L21 11H7.5a1 1 0 0 0-1 .8L4 19"/></svg></button>
-    <button id="export" class="icon" title="Klank bewaren als presetbestand (.phb)" aria-label="Klank bewaren als bestand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></button>
+    <button id="import" class="icon" title="Open a preset file (.phb)" aria-label="Open preset file"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1"/><path d="M3 7v11a1 1 0 0 0 1 1h13.5a1 1 0 0 0 1-.8L21 11H7.5a1 1 0 0 0-1 .8L4 19"/></svg></button>
+    <button id="export" class="icon" title="Save the sound as a preset file (.phb)" aria-label="Save sound as file"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></button>
     <input id="file" type="file" accept=".phb,.json" hidden>
   </span>
-  <button id="chatToggle" class="icon" title="Klank-assistent (AI) in-/uitklappen" aria-label="Klank-assistent" aria-controls="chat"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/><path d="M5 3.5l.6 1.4L7 5.5l-1.4.6L5 7.5l-.6-1.4L3 5.5l1.4-.6z"/></svg></button>
+  <button id="chatToggle" class="icon" title="Show/hide the sound assistant (AI)" aria-label="Sound assistant" aria-controls="chat"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/><path d="M5 3.5l.6 1.4L7 5.5l-1.4.6L5 7.5l-.6-1.4L3 5.5l1.4-.6z"/></svg></button>
 </header>
-<div id="nohid" class="warn" hidden>Deze browser ondersteunt geen WebHID. Gebruik Chrome of Edge (via http://localhost). Bestanden openen/bewaren werkt wel.</div>
+<div id="nohid" class="warn" hidden>This browser does not support WebHID. Use Chrome or Edge. Opening and saving files still works.</div>
 <div class="layout">
   <aside>
     <div class="tools">
-      <button id="readAll" class="icon needs-idle" title="Namen en inhoud van alle presets van het pedaal lezen" aria-label="Alle presets lezen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h10M4 18h6"/><path d="M19 9v10"/><path d="M16 16l3 3 3-3"/></svg></button>
-      <button id="backup" class="icon needs-idle" title="Back-up: alle presets als één bestand bewaren" aria-label="Back-up maken"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg></button>
-      <button id="restore" class="icon needs-idle" title="Back-up terugzetten op het pedaal (overschrijft eigen presets)" aria-label="Back-up terugzetten"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v5h5"/><path d="M12 8v4l3 2"/></svg></button>
-      <button id="clear" class="icon danger" disabled title="Eigen presets P151-P200 leegmaken (kan pas na een back-up)" aria-label="Eigen presets leegmaken"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></button>
+      <button id="readAll" class="icon needs-idle" title="Read names and contents of all presets from the pedal" aria-label="Read all presets"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h10M4 18h6"/><path d="M19 9v10"/><path d="M16 16l3 3 3-3"/></svg></button>
+      <button id="backup" class="icon needs-idle" title="Backup: save all presets to one file" aria-label="Make backup"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg></button>
+      <button id="restore" class="icon needs-idle" title="Restore a backup to the pedal (overwrites user presets)" aria-label="Restore backup"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v5h5"/><path d="M12 8v4l3 2"/></svg></button>
+      <button id="clear" class="icon danger" disabled title="Clear user presets P151-P200 (only after a backup)" aria-label="Clear user presets"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></button>
       <input id="restoreFile" type="file" accept=".json" hidden>
     </div>
     <div id="list"></div>
@@ -201,28 +201,28 @@
   <main><div id="favs"></div><div id="board"></div>
     <div id="unsaved" hidden>
       <span id="unsavedText"></span>
-      <button id="revert" title="Wijzigingen weggooien: het pedaal laadt de opgeslagen versie">Herstel</button>
+      <button id="revert" title="Discard changes: the pedal reloads the stored version">Revert</button>
       <button id="quickSave" class="needs-idle"></button>
     </div>
     <details><summary>USB-log</summary><div id="log"></div></details>
-    <p class="hint">Onafhankelijk project, geen officieel product van Harley Benton of Thomann. Gebruik op eigen risico: maak eerst een back-up. Fabriekspresets P001–P150 worden nooit overschreven. Versterkernamen zijn alleen ter vergelijking; merken zijn van hun eigenaars.</p></main>
-  <section id="chat" aria-label="Klank-assistent">
+    <p class="hint">Independent project, not an official product of Harley Benton or Thomann. Use at your own risk: make a backup first. Factory presets P001–P150 are never overwritten. Amp names are for comparison only; trademarks belong to their owners.</p></main>
+  <section id="chat" aria-label="Sound assistant">
     <div class="chead">
-      <h2>Klank-assistent</h2>
-      <button id="aiNew" title="Vergeet de eerdere vragen en begin opnieuw">Nieuw</button>
-      <button id="aiKey" title="Anthropic API-sleutel instellen. Je vragen en de huidige klank gaan naar Anthropic.">Sleutel</button>
+      <h2>Sound assistant</h2>
+      <button id="aiNew" title="Forget the earlier questions and start over">New</button>
+      <button id="aiKey" title="Set your Anthropic API key. Your questions, the current sound and your presets are sent to Anthropic.">Key</button>
     </div>
     <div id="chatLog" aria-live="polite"></div>
     <div id="chips"></div>
     <form id="chatForm">
-      <textarea id="aiText" rows="3" placeholder="Omschrijf een klank, noem een voorbeeld of stuur bij: 'warme blues zoals SRV', 'meer galm', 'zoals de eerste maar met delay'" aria-label="Bericht aan de klank-assistent"></textarea>
-      <button id="aiGo" type="submit">Stuur</button>
+      <textarea id="aiText" rows="3" placeholder="Describe a sound, name an example or fine-tune: 'warm blues like SRV', 'more reverb', 'like the first one but with delay'" aria-label="Message to the sound assistant"></textarea>
+      <button id="aiGo" type="submit">Send</button>
     </form>
   </section>
 </div>
 <div id="menu" hidden></div>
 <dialog id="pedal" aria-labelledby="pedalTitle">
-  <div class="dhead"><h2 id="pedalTitle"></h2><button id="pedalClose" aria-label="Sluiten">✕</button></div>
+  <div class="dhead"><h2 id="pedalTitle"></h2><button id="pedalClose" aria-label="Close">✕</button></div>
   <div id="pedalBody"></div>
 </dialog>
 <script type="module" src="app.js"></script>

@@ -1,4 +1,4 @@
-// Sound assistant: a description ("warme blues crunch", "The Edge") becomes a preset, made by Claude.
+// Sound assistant: a description ("warm blues crunch", "The Edge") becomes a preset, made by Claude.
 // The browser calls the Anthropic API directly with the user's own key, kept in localStorage.
 import { MODULES } from './protocol.js';
 import { rawRange, display } from './model.js';
@@ -12,17 +12,17 @@ export function catalog(defs, basedOn = () => '') {
   return MODULES.map((m) => `## ${m}\n` + defs[m].map((t, k) => {
     const origin = basedOn(m, k);
     const params = t.params.map((p) => (p.items
-      ? `${p.name} [keuze: ${p.items.map((x, i) => `${i}=${x}`).join(', ')}]`
-      : `${p.name} [${p.min}..${p.max}${p.unit ? ' ' + p.unit : ''}${p.perUnit !== 1 ? `, stap ${p.perUnit}` : ''}]`));
-    return `${k}: ${t.name}${origin ? ` (gemodelleerd naar ${origin})` : ''} — ${params.join('; ')}`;
+      ? `${p.name} [choice: ${p.items.map((x, i) => `${i}=${x}`).join(', ')}]`
+      : `${p.name} [${p.min}..${p.max}${p.unit ? ' ' + p.unit : ''}${p.perUnit !== 1 ? `, step ${p.perUnit}` : ''}]`));
+    return `${k}: ${t.name}${origin ? ` (modelled on ${origin})` : ''} — ${params.join('; ')}`;
   }).join('\n')).join('\n\n');
 }
 
-// The current sound in display units, so a request like "meer gain" can change it.
+// The current sound in display units, so a request like "more gain" can change it.
 export function describe(state, defs) {
   return MODULES.map((m, i) => {
     const w = state.modules[i], t = defs[m][w[1]] ?? defs[m][0];
-    return `${m}: ${w[0] ? 'aan' : 'uit'}, type ${w[1]} ${t.name}; `
+    return `${m}: ${w[0] ? 'on' : 'off'}, type ${w[1]} ${t.name}; `
       + t.params.map((p) => `${p.name}=${p.items ? w[2 + p.slot] : display(p, w[2 + p.slot]).replace(/ .*/, '')}`).join(', ');
   }).join('\n');
 }
@@ -35,7 +35,7 @@ export function brief(p, defs) {
     const t = defs[m][w[1]] ?? defs[m][0];
     return `${m} ${t.name} (` + t.params.map((x) => `${x.name}=${x.items ? x.items[w[2 + x.slot]] : display(x, w[2 + x.slot]).replace(/ .*/, '')}`).join(', ') + ')';
   }).filter(Boolean);
-  return `P${String(p.preset).padStart(3, '0')} ${p.name || '?'}: ${on.join('; ') || 'alles uit'}`;
+  return `P${String(p.preset).padStart(3, '0')} ${p.name || '?'}: ${on.join('; ') || 'all off'}`;
 }
 
 // presets: Map nr -> record. Factory presets (P001-P150) and the user's own, empty slots left out.
@@ -51,22 +51,22 @@ export function library(presets, defs) {
 const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['change', 'name', 'explanation', 'modules'],
   properties: {
-    change: { type: 'boolean', description: 'true = een (aangepaste) klank voorstellen; false = alleen antwoorden, de klank blijft zoals hij is' },
-    name: { type: 'string', description: 'Presetnaam, hoofdletters, hooguit 14 tekens ASCII' },
-    explanation: { type: 'string', description: 'In het Nederlands. Bij een klank: twee tot vier zinnen over de keuzes. Bij alleen een antwoord: het antwoord' },
+    change: { type: 'boolean', description: 'true = suggest a (changed) sound; false = only answer, the sound stays as it is' },
+    name: { type: 'string', description: 'Preset name, upper case, at most 14 ASCII characters' },
+    explanation: { type: 'string', description: "In the user's language. With a sound: two to four sentences about the choices. With only an answer: the answer" },
     modules: {
-      type: 'array', description: 'Precies 9 modules, in de volgorde van de catalogus',
+      type: 'array', description: 'Exactly 9 modules, in catalogue order',
       items: {
         type: 'object', additionalProperties: false, required: ['module', 'on', 'type', 'params'],
         properties: {
           module: { type: 'string', enum: MODULES },
           on: { type: 'boolean' },
-          type: { type: 'integer', description: 'Typenummer uit de catalogus' },
+          type: { type: 'integer', description: 'Type number from the catalogue' },
           params: {
             type: 'array',
             items: {
               type: 'object', additionalProperties: false, required: ['name', 'value'],
-              properties: { name: { type: 'string' }, value: { type: 'number', description: 'In de eenheid van de catalogus; bij een keuze het nummer' } },
+              properties: { name: { type: 'string' }, value: { type: 'number', description: 'In the catalogue unit; for a choice, its number' } },
             },
           },
         },
@@ -75,18 +75,19 @@ const SCHEMA = {
   },
 };
 
-const SYSTEM = (cat) => `Je bent een ervaren gitaartechnicus en maakt klanken voor de Harley Benton DNAfx GiT Core multi-effect.
-Het signaal loopt in deze volgorde: FX/COMP, DS/OD, AMP, CAB, NS GATE, EQ, MOD, DELAY, REVERB.
-Kies alleen types en knoppen uit de catalogus hieronder, met waarden binnen het bereik. Geef van het gekozen type alle knoppen een waarde.
-Zet modules die de klank niet nodig heeft uit. Kies een kast die bij de versterker past. AMP MST is het volume van de preset: houd die rond 50-70.
-Vraagt de gebruiker om een aanpassing van de huidige klank ("meer gain", "delay weg"), verander dan alleen wat nodig is en laat de rest zoals het is.
-Noemt de gebruiker een artiest, nummer of album, benader dan de bekende klank daarvan met wat het pedaal heeft.
-Dit kan een gesprek zijn: eerdere vragen en jouw voorstellen staan erboven. Verwijst de gebruiker daarnaar ("zoals de eerste", "terug naar de vorige maar met meer galm"), gebruik dan dat voorstel als basis.
-Elke vraag bevat de klank zoals die nu op het pedaal staat; de gebruiker kan daar zelf knoppen aan veranderd hebben.
-Stelt de gebruiker een vraag die geen andere klank vraagt ("wat doet PRES?", "waarom klinkt dit dun?", "welke fabriekspreset lijkt op Slash?"), zet change dan op false, geef het antwoord in explanation en laat modules leeg.
-Hieronder staan ook de fabriekspresets van dit pedaal en de eigen presets van de gebruiker. Gebruik ze als voorbeelden van wat op dit pedaal goed klinkt, en als de gebruiker ernaar verwijst ("zoals P012", "mijn NOFX PUNK").
+const SYSTEM = (cat) => `You are an experienced guitar tech who builds sounds for the Harley Benton DNAfx GiT Core multi-effect.
+The signal runs in this order: FX/COMP, DS/OD, AMP, CAB, NS GATE, EQ, MOD, DELAY, REVERB.
+Only use types and knobs from the catalogue below, with values inside their range. Give every knob of the chosen type a value.
+Switch off modules the sound does not need. Pick a cabinet that suits the amp. AMP MST is the preset volume: keep it around 50-70.
+If the user asks to change the current sound ("more gain", "lose the delay"), change only what is needed and leave the rest as it is.
+If the user names an artist, song or album, approach that well-known sound with what the pedal has.
+This can be a conversation: earlier questions and your suggestions are above. If the user refers to them ("like the first one", "back to the previous one but with more reverb"), use that suggestion as the starting point.
+Every message contains the sound currently on the pedal; the user may have turned knobs themselves.
+If the user asks something that does not call for a different sound ("what does PRES do?", "why does this sound thin?", "which factory preset is close to Slash?"), set change to false, put the answer in explanation and leave modules empty.
+Below are also this pedal's factory presets and the user's own presets. Use them as examples of what sounds good on this pedal, and when the user refers to them ("like P012", "my NOFX PUNK").
+Always write explanation in the language the user writes in.
 
-# Catalogus
+# Catalogue
 ${cat}`;
 
 // Model answer -> editor state. Every value is clamped; unknown modules, types and names are ignored.
@@ -118,8 +119,8 @@ export const setKey = (k) => (k ? localStorage.setItem(KEY, k) : localStorage.re
 // lib = library(...) or null when the presets have not been read yet.
 export async function askClaude(request, state, defs, basedOn, history = [], note = '', lib = null) {
   const key = getKey();
-  const user = { role: 'user', content: `${note ? note + '\n\n' : ''}Huidige klank:\n${describe(state, defs)}\n\nVraag: ${request}` };
-  if (!key) throw new Error('nog geen API-sleutel ingesteld (knop Sleutel)');
+  const user = { role: 'user', content: `${note ? note + '\n\n' : ''}Current sound:\n${describe(state, defs)}\n\nRequest: ${request}` };
+  if (!key) throw new Error('no API key set yet (Key button)');
   const res = await fetch(API, {
     method: 'POST',
     headers: {
@@ -137,25 +138,26 @@ export async function askClaude(request, state, defs, basedOn, history = [], not
       // Stable blocks first and cached; the user's own presets change, so they come last.
       system: [
         { type: 'text', text: SYSTEM(catalog(defs, basedOn)), cache_control: { type: 'ephemeral' } },
-        ...(lib?.factory ? [{ type: 'text', text: `# Fabriekspresets\n${lib.factory}`, cache_control: { type: 'ephemeral' } }] : []),
-        ...(lib?.user ? [{ type: 'text', text: `# Eigen presets van de gebruiker\n${lib.user}` }] : []),
+        ...(lib?.factory ? [{ type: 'text', text: `# Factory presets\n${lib.factory}`, cache_control: { type: 'ephemeral' } }] : []),
+        ...(lib?.user ? [{ type: 'text', text: `# The user's own presets\n${lib.user}` }] : []),
       ],
       messages: [...history, user],
     }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error?.message ?? `HTTP ${res.status}`);
-  if (body.stop_reason === 'refusal') throw new Error('Claude weigert dit verzoek');
-  if (body.stop_reason === 'max_tokens') throw new Error('antwoord was te lang en is afgebroken');
+  if (body.stop_reason === 'refusal') throw new Error('Claude declined this request');
+  if (body.stop_reason === 'max_tokens') throw new Error('the answer was too long and was cut off');
   const text = body.content?.find((c) => c.type === 'text')?.text;
-  if (!text) throw new Error('leeg antwoord');
+  if (!text) throw new Error('empty answer');
   return { answer: JSON.parse(text), turn: [user, { role: 'assistant', content: body.content }] };
 }
 
 // Quick refinements under the chat; a click sends them as a message.
-const CHIPS = ['meer gain', 'minder gain', 'warmer', 'helderder', 'meer galm', 'minder galm', 'delay erbij', 'delay weg', 'cleaner', 'meer volume'];
-const HELLO = 'Omschrijf een klank of noem een voorbeeld ("warme blues zoals SRV", "The Edge"). '
-  + 'Daarna kun je bijsturen: "meer galm", "zoals de eerste maar met delay". Elk voorstel staat meteen op het pedaal.';
+const CHIPS = ['more gain', 'less gain', 'warmer', 'brighter', 'more reverb', 'less reverb', 'add delay', 'no delay', 'cleaner', 'louder'];
+const HELLO = 'Describe a sound or name an example ("warm blues like SRV", "The Edge"). '
+  + 'Then fine-tune it: "more reverb", "like the first one but with delay". Every suggestion goes straight to the pedal. '
+  + 'You can write in any language.';
 
 // The chat panel (#chat) on the right: conversation, quick refinements, one button per suggestion.
 export function initAssistant({ defs, basedOn, status, getState, setState, getLibrary = () => null }) {
@@ -182,33 +184,33 @@ export function initAssistant({ defs, basedOn, status, getState, setState, getLi
     if (!text || busy) return;
     busy = true; $('aiGo').disabled = true;
     add(el('div', { className: 'msg user', textContent: text }));
-    const wait = add(el('div', { className: 'msg wait', textContent: 'Claude denkt na…' }));
+    const wait = add(el('div', { className: 'msg wait', textContent: 'Claude is thinking…' }));
     try {
       const before = getState();
       const { answer, turn } = await askClaude(text, before, defs, basedOn, chat, note, getLibrary());
       chat.push(...turn); note = '';
       if (answer.change === false) {   // just an answer, the sound stays
         wait.replaceWith(el('div', { className: 'msg bot', textContent: answer.explanation ?? '' }));
-        status('antwoord van Claude', 'ok');
+        status('answer from Claude', 'ok');
         return;
       }
       const sound = toState(answer, defs, before);
       const s = { name: sound.name, sound: structuredClone(sound), before: structuredClone(before) };
       const n = suggestions.length + 1;
-      const again = el('button', { textContent: 'Gebruik deze', title: 'Deze klank weer op het pedaal zetten' });
-      again.onclick = () => use(s, s.sound, `(De gebruiker koos weer voorstel ${n}, "${s.name}".)`);
-      const back = el('button', { textContent: 'Terug', title: 'De klank van vóór dit voorstel terugzetten' });
-      back.onclick = () => { use(null, s.before, `(De gebruiker heeft voorstel ${n} teruggedraaid.)`); };
+      const again = el('button', { textContent: 'Use this', title: 'Put this sound back on the pedal' });
+      again.onclick = () => use(s, s.sound, `(The user picked suggestion ${n} again, "${s.name}".)`);
+      const back = el('button', { textContent: 'Undo', title: 'Go back to the sound before this suggestion' });
+      back.onclick = () => { use(null, s.before, `(The user undid suggestion ${n}.)`); };
       s.node = el('div', { className: 'msg bot' }, el('b', { textContent: `${n}. ${sound.name}` }),
         answer.explanation ?? '', el('div', { className: 'acts' }, again, back));
       wait.replaceWith(s.node);
       suggestions.push(s);
       setState(sound);
       mark(s);
-      status(`klank "${sound.name}" gemaakt`, 'ok');
+      status(`sound "${sound.name}" created`, 'ok');
     } catch (e) {
-      wait.replaceWith(el('div', { className: 'msg err', textContent: `Mislukt: ${e.message}` }));
-      status(`klank maken mislukt: ${e.message}`, 'err');
+      wait.replaceWith(el('div', { className: 'msg err', textContent: `Failed: ${e.message}` }));
+      status(`creating the sound failed: ${e.message}`, 'err');
     } finally {
       log.scrollTop = log.scrollHeight;
       busy = false; $('aiGo').disabled = false;
@@ -218,10 +220,10 @@ export function initAssistant({ defs, basedOn, status, getState, setState, getLi
   $('chatForm').onsubmit = (e) => { e.preventDefault(); const t = $('aiText').value; $('aiText').value = ''; send(t); };
   $('aiText').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('chatForm').requestSubmit(); } };
   $('chips').replaceChildren(...CHIPS.map((c) => { const b = el('button', { type: 'button', textContent: c }); b.onclick = () => send(c); return b; }));
-  $('aiNew').onclick = () => { chat = []; note = ''; suggestions.length = 0; hello(); status('nieuw gesprek'); };
-  const showKey = () => { $('aiKey').textContent = getKey() ? 'Sleutel ✓' : 'Sleutel'; };
+  $('aiNew').onclick = () => { chat = []; note = ''; suggestions.length = 0; hello(); status('new conversation'); };
+  const showKey = () => { $('aiKey').textContent = getKey() ? 'Key ✓' : 'Key'; };
   $('aiKey').onclick = () => {
-    const k = prompt('Anthropic API-sleutel (wordt alleen in deze browser bewaard; leeg = verwijderen):', '');
+    const k = prompt('Anthropic API key (stored only in this browser; empty = remove):', '');
     if (k !== null) { setKey(k.trim()); showKey(); }
   };
   $('chatToggle').onclick = () => localStorage.setItem('nochat', document.body.classList.toggle('nochat') ? '1' : '');

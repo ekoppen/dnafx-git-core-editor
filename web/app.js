@@ -30,7 +30,7 @@ function send(cmd, data = []) {
   queue = queue.then(async () => {
     log('→', f);
     for (const r of toReports(f)) await device.sendReport(0, r);
-  }).catch((e) => { status(`fout bij versturen: ${e.message}`, 'err'); console.error(e); });
+  }).catch((e) => { status(`send failed: ${e.message}`, 'err'); console.error(e); });
 }
 
 function onReport(e) {
@@ -48,7 +48,7 @@ function handle({ cmd, data }) {
   const mod = cmd - REPLY.MODULE_FIRST;
   if (cmd === REPLY.INFO) {
     const name = new TextDecoder().decode(Uint8Array.from(data.slice(0, 32))).replace(/\0.*$/s, '');
-    status(`verbonden: ${name}`, 'ok');
+    status(`connected: ${name}`, 'ok');
     showConnected(name);
     readCurrent();
     readAllPresets();
@@ -89,7 +89,7 @@ const sys = { input: null, otg: null };
 // Connect button: green with the pedal's name as tooltip once the pedal answered.
 function showConnected(name) {
   $('connect').classList.toggle('connected', !!name);
-  $('connect').title = name ? `Verbonden met ${name} (klik om opnieuw te verbinden)` : 'Verbind met het pedaal via USB';
+  $('connect').title = name ? `Connected to ${name} (click to reconnect)` : 'Connect to the pedal over USB';
 }
 
 async function connect() {
@@ -98,7 +98,7 @@ async function connect() {
   if (!d.opened) await d.open();
   device = d;
   device.addEventListener('inputreport', onReport);
-  status('wacht op antwoord van pedaal…');
+  status('waiting for the pedal…');
   send(CMD.CONNECT);           // pedal answers REPLY.INFO, then we read the current preset
 }
 
@@ -118,7 +118,7 @@ function waitFor(cmd, ms) {
     waiters.push(w);
     setTimeout(() => {
       const i = waiters.indexOf(w);
-      if (i >= 0) { waiters.splice(i, 1); reject(new Error(`geen antwoord van pedaal (cmd ${cmd.toString(16)})`)); }
+      if (i >= 0) { waiters.splice(i, 1); reject(new Error(`no answer from the pedal (cmd ${cmd.toString(16)})`)); }
     }, ms);
   });
 }
@@ -127,7 +127,7 @@ async function exclusive(label, job) {
   if (busy || !device) return;
   busy = true;
   document.querySelectorAll('.needs-idle').forEach((b) => { b.disabled = true; });
-  try { await job(); } catch (e) { status(`${label} mislukt: ${e.message}`, 'err'); console.error(e); }
+  try { await job(); } catch (e) { status(`${label} failed: ${e.message}`, 'err'); console.error(e); }
   busy = false;
   document.querySelectorAll('.needs-idle').forEach((b) => { b.disabled = false; });
 }
@@ -137,20 +137,20 @@ async function exclusive(label, job) {
 async function doReadAll() {
   presets.clear();
   renderList();
-  status('presets lezen…');
+  status('reading presets…');
   lastPresetAt = Date.now();
   send(CMD.NAMES, [0]);
   while (Date.now() - lastPresetAt < 1500) await sleep(200);
   for (let n = 1; n <= PRESET_COUNT; n++) {
     if (presets.has(n)) continue;
-    status(`preset ${n} lezen…`);
+    status(`reading preset ${n}…`);
     send(CMD.READ_PRESET, [n]);
     await waitFor(REPLY.PRESET_DATA_ONE, 1500);
   }
-  status(`${presets.size} presets gelezen`, 'ok');
+  status(`${presets.size} presets read`, 'ok');
   readCurrent();
 }
-const readAllPresets = () => exclusive('presets lezen', doReadAll);
+const readAllPresets = () => exclusive('reading presets', doReadAll);
 
 function downloadJson(obj, filename) {
   const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
@@ -158,7 +158,7 @@ function downloadJson(obj, filename) {
 }
 
 function backup() {
-  if (presets.size < PRESET_COUNT) return status('nog niet alle presets gelezen, lees eerst alle presets (lijst-icoon boven de presetlijst)', 'err');
+  if (presets.size < PRESET_COUNT) return status('not all presets read yet: read all presets first (list icon above the preset list)', 'err');
   downloadJson({
     format: 'dnafx-git-core-backup', version: 1, created: new Date().toISOString(),
     presets: [...presets.values()].sort((a, b) => a.preset - b.preset),
@@ -183,48 +183,48 @@ const USER_FIRST = 151;
 const isUserPreset = (n) => Number.isInteger(n) && n >= USER_FIRST && n <= PRESET_COUNT;
 
 async function writePreset(slot, sound) {
-  if (!isUserPreset(slot)) throw new Error(`P${String(slot).padStart(3, '0')} is een fabriekspreset en wordt niet overschreven`);
+  if (!isUserPreset(slot)) throw new Error(`P${String(slot).padStart(3, '0')} is a factory preset and is never overwritten`);
   send(CMD.WRITE_PRESET, buildPresetRecord(slot, sound));
   await waitFor(REPLY.WRITE_OK, 3000);
   presets.set(slot, { preset: slot, name: sound.name.slice(0, 14), modules: structuredClone(sound.modules), exp: { ...sound.exp } });
 }
 
-const restore = (file) => exclusive('terugzetten', async () => {
+const restore = (file) => exclusive('restore', async () => {
   const data = JSON.parse(await file.text());
-  if (data.format !== 'dnafx-git-core-backup') throw new Error('dit is geen back-up van deze app');
-  if (!data.presets.every(validRecord)) throw new Error('back-up bevat ongeldige presets, niets verstuurd');
+  if (data.format !== 'dnafx-git-core-backup') throw new Error('this is not a backup from this app');
+  if (!data.presets.every(validRecord)) throw new Error('backup contains invalid presets, nothing sent');
   const list = data.presets.filter((p) => isUserPreset(p.preset));
-  if (!list.length) throw new Error('back-up bevat geen eigen presets (P151-P200)');
+  if (!list.length) throw new Error('backup contains no user presets (P151-P200)');
   const skipped = data.presets.length - list.length;
-  if (!confirm(`Eigen presets P151-P200 overschrijven met deze back-up (${list.length} stuks)?`
-    + (skipped ? `\n${skipped} fabriekspresets in de back-up worden overgeslagen.` : ''))) return;
+  if (!confirm(`Overwrite user presets P151-P200 with this backup (${list.length} presets)?`
+    + (skipped ? `\n${skipped} factory presets in the backup will be skipped.` : ''))) return;
   for (const [i, p] of list.entries()) {
-    status(`terugzetten ${i + 1}/${list.length}…`);
+    status(`restoring ${i + 1}/${list.length}…`);
     await writePreset(p.preset, p);
   }
   await doReadAll();
-  status(`${list.length} presets teruggezet en opnieuw gelezen`, 'ok');
+  status(`${list.length} presets restored and read again`, 'ok');
 });
 
 // Store the sound in the editor in a user slot and switch the pedal to it.
-const saveTo = (slot) => exclusive('opslaan', async () => {
-  status(`opslaan in P${slot}…`);
+const saveTo = (slot) => exclusive('save', async () => {
+  status(`saving to P${slot}…`);
   await writePreset(slot, state);
   selectPreset(slot);
-  status(`opgeslagen in P${slot}`, 'ok');
+  status(`saved to P${slot}`, 'ok');
 });
 
 // A stored preset (e.g. a factory one) as the starting point in a user slot.
-const copyPreset = (from, slot) => exclusive('kopiëren', async () => {
+const copyPreset = (from, slot) => exclusive('copy', async () => {
   const p = presets.get(from), old = presets.get(slot)?.name;
-  if (!p) throw new Error(`P${from} is nog niet gelezen`);
-  if (old && old !== 'EMPTY' && !confirm(`P${slot} (${old}) overschrijven met ${p.name}?`)) return;
+  if (!p) throw new Error(`P${from} has not been read yet`);
+  if (old && old !== 'EMPTY' && !confirm(`Overwrite P${slot} (${old}) with ${p.name}?`)) return;
   await writePreset(slot, p);
   selectPreset(slot);
-  status(`P${from} gekopieerd naar P${slot}`, 'ok');
+  status(`P${from} copied to P${slot}`, 'ok');
 });
 
-// Unsaved changes: a bar with "Opslaan" (current user preset, else the chosen target) and "Herstel".
+// Unsaved changes: a bar with "Save" (current user preset, else the chosen target) and "Revert".
 let unsaved = false;
 const saveSlot = () => (isUserPreset(+$('preset').value) ? +$('preset').value : +$('target').value);
 function setUnsaved(v) {
@@ -232,8 +232,8 @@ function setUnsaved(v) {
   $('unsaved').hidden = !v;
   if (!v) return;
   const n = saveSlot(), cur = +$('preset').value;
-  $('quickSave').textContent = `Opslaan in P${n}`;
-  $('unsavedText').textContent = n === cur ? `Aangepast: ${state.name}` : `P${String(cur).padStart(3, '0')} is een fabriekspreset, opslaan gaat naar P${n}`;
+  $('quickSave').textContent = `Save to P${n}`;
+  $('unsavedText').textContent = n === cur ? `Changed: ${state.name}` : `P${String(cur).padStart(3, '0')} is a factory preset, saving goes to P${n}`;
 }
 
 // Neutral preset, same values as the official app's Empty.phb: every module off.
@@ -253,25 +253,25 @@ const EMPTY_PRESET = phbToState({
   },
 }, defs);
 
-const clearUserPresets = () => exclusive('wissen', async () => {
-  if (!backedUp) throw new Error('maak eerst een back-up');
-  if (!confirm(`Alle eigen presets P${USER_FIRST}-P${PRESET_COUNT} leegmaken (alles uit, naam EMPTY)?\n`
-    + 'Je kunt ze terughalen met Terugzetten en je back-up.')) return;
+const clearUserPresets = () => exclusive('clear', async () => {
+  if (!backedUp) throw new Error('make a backup first');
+  if (!confirm(`Clear all user presets P${USER_FIRST}-P${PRESET_COUNT} (everything off, name EMPTY)?\n`
+    + 'You can bring them back with Restore and your backup.')) return;
   for (let n = USER_FIRST; n <= PRESET_COUNT; n++) {
-    status(`wissen P${n}…`);
+    status(`clearing P${n}…`);
     await writePreset(n, EMPTY_PRESET);
     renderListSoon();
   }
-  status(`P${USER_FIRST}-P${PRESET_COUNT} leeggemaakt`, 'ok');
+  status(`P${USER_FIRST}-P${PRESET_COUNT} cleared`, 'ok');
   readCurrent();
 });
 
-const clearPreset = (n) => exclusive('wissen', async () => {
-  if (!backedUp) throw new Error('maak eerst een back-up');
-  if (!confirm(`P${n} ${presets.get(n)?.name ?? ''} leegmaken (alles uit, naam EMPTY)?`)) return;
+const clearPreset = (n) => exclusive('clear', async () => {
+  if (!backedUp) throw new Error('make a backup first');
+  if (!confirm(`Clear P${n} ${presets.get(n)?.name ?? ''} (everything off, name EMPTY)?`)) return;
   await writePreset(n, EMPTY_PRESET);
   renderList();
-  status(`P${n} leeggemaakt`, 'ok');
+  status(`P${n} cleared`, 'ok');
   if (n === +$('preset').value) readCurrent();
 });
 
@@ -284,10 +284,10 @@ function showMenu(e, n) {
     return b;
   };
   const items = isUserPreset(n)
-    ? [item(`Huidige klank opslaan in P${n}`, () => saveTo(n), !device),
-       item(backedUp ? `P${n} leegmaken` : `P${n} leegmaken (eerst back-up)`, () => clearPreset(n), !device || !backedUp)]
-    : [item(`Kopieer naar P${$('target').value}`, () => copyPreset(n, +$('target').value), !device || !presets.has(n)),
-       item(`P${String(n).padStart(3, '0')} is een fabriekspreset (beschermd)`, () => {}, true)];
+    ? [item(`Save current sound to P${n}`, () => saveTo(n), !device),
+       item(backedUp ? `Clear P${n}` : `Clear P${n} (backup first)`, () => clearPreset(n), !device || !backedUp)]
+    : [item(`Copy to P${$('target').value}`, () => copyPreset(n, +$('target').value), !device || !presets.has(n)),
+       item(`P${String(n).padStart(3, '0')} is a factory preset (protected)`, () => {}, true)];
   const m = $('menu');
   m.replaceChildren(...items);
   m.hidden = false;
@@ -353,10 +353,10 @@ function expCard() {
     s.onchange = () => { e[k] = +s.value; sendExp(); drawBoard(); };
     card.append(el('div', { className: 'p' }, el('span', { textContent: label }), s));
   };
-  sel('VOL_SWITCH', ['uit', 'aan'], 'Volume');
+  sel('VOL_SWITCH', ['off', 'on'], 'Volume');
   num('VOL_MIN', 0, 100, 'Vol. min');
   num('VOL_MAX', 0, 100, 'Vol. max');
-  sel('FUN_SWITCH', ['uit', 'aan'], 'Functie');
+  sel('FUN_SWITCH', ['off', 'on'], 'Function');
   sel('MODULE_CTRL', MODULES, 'Module');
   num('PARA_CTRL', 0, 63, 'Parameter #');
   return card;
@@ -381,7 +381,7 @@ function drawBoard() {
 
 function drawPedal() {
   if (selected === 'exp') {
-    $('pedalTitle').textContent = 'EXPRESSIEPEDAAL';
+    $('pedalTitle').textContent = 'EXPRESSION PEDAL';
     $('pedalBody').replaceChildren(expCard());
     return;
   }
@@ -444,7 +444,7 @@ $('pedalClose').onclick = () => $('pedal').close();
 $('pedal').onclose = () => { selected = -1; drawBoard(); };
 $('side').onclick = () => localStorage.setItem('noside', document.body.classList.toggle('noside') ? '1' : '');
 document.body.classList.toggle('noside', !!localStorage.getItem('noside'));
-$('connect').onclick = () => connect().catch((e) => status(`verbinden mislukt: ${e.message}`, 'err'));
+$('connect').onclick = () => connect().catch((e) => status(`connect failed: ${e.message}`, 'err'));
 $('prev').onclick = () => selectPreset(+$('preset').value - 1);
 $('next').onclick = () => selectPreset(+$('preset').value + 1);
 $('preset').onchange = () => selectPreset(+$('preset').value);
@@ -470,14 +470,14 @@ $('file').onchange = async () => {
     state = phbToState(JSON.parse(await f.text()), defs);
     render();
     sendAll();
-  } catch (e) { status(`kan bestand niet lezen: ${e.message}`, 'err'); }
+  } catch (e) { status(`cannot read file: ${e.message}`, 'err'); }
   $('file').value = '';
 };
 $('export').onclick = () => downloadJson(stateToPhb(state, defs), `${state.name || 'preset'}.phb`);
 
 if (!('hid' in navigator)) { $('nohid').hidden = false; $('connect').disabled = true; }
 else navigator.hid.addEventListener('disconnect', (e) => {
-  if (e.device === device) { device = null; showConnected(''); status('verbinding verbroken', 'err'); }
+  if (e.device === device) { device = null; showConnected(''); status('disconnected', 'err'); }
 });
 
 initAssistant({
@@ -489,7 +489,7 @@ initAssistant({
 
 initFavorites($('favs'), {
   getSound: () => state,
-  load: (sound) => { state = sound; render(); sendAll(); status(`favoriet "${sound.name}" geladen`, 'ok'); },
+  load: (sound) => { state = sound; render(); sendAll(); status(`favorite "${sound.name}" loaded`, 'ok'); },
   download: downloadJson, status,
 });
 render();

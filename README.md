@@ -1,140 +1,144 @@
 # DNAfx GiT Core editor
 
-Een eigen editor in de browser voor de **Harley Benton DNAfx GiT Core** gitaar-multi-effect.
-Hij praat via USB rechtstreeks met het pedaal (WebHID), zonder drivers of installatie.
-De drumcomputer zit er bewust niet in.
+A browser editor for the **Harley Benton DNAfx GiT Core** guitar multi-effect.
+It talks to the pedal directly over USB (WebHID): no drivers, no installation.
+The drum machine is deliberately left out.
 
-> Onafhankelijk project, **geen officieel product** van Harley Benton of Thomann. Gebruik op eigen risico en
-> maak eerst een back-up. Merk- en versterkernamen zijn van hun eigenaars en staan er alleen ter vergelijking
-> ("gemodelleerd naar"). Licentie: MIT, zie `LICENSE`.
+**Open it: https://ekoppen.github.io/dnafx-git-core-editor/** (Chrome or Edge)
 
-## Wat kan het
+> Independent project, **not an official product** of Harley Benton or Thomann. Use at your own risk and
+> make a backup first. Brand and amp names belong to their owners and are only used for comparison
+> ("modelled on"). License: MIT, see `LICENSE`.
 
-- Huidige preset lezen; wijzigingen gaan meteen naar het pedaal
-- Pedalboard-weergave: versterker bovenaan (in de keten een smalle AMP-schakel met aan/uit), de andere
-  modules als stompboxen met kabels; NS GATE t/m REVERB staan in een vak "effect loop" (na de versterker);
-  voetschakelaar = aan/uit, knop zijwaarts slepen, naam klikken voor het pedaal groot in een popup
-  met alle knoppen en het type. Versterkers tonen het merk waarnaar ze gemodelleerd zijn
-- Zijbalk met presets in te klappen (☰)
-- **Klank-assistent** (chat rechts, in te klappen met het AI-icoon rechtsboven): omschrijf een klank of noem een
-  voorbeeld ("warme blues zoals SRV") en stuur bij in gesprek ("meer galm") of met snelknoppen.
-  Elk voorstel staat meteen op het pedaal; bij elk antwoord **Gebruik deze** en **Terug**.
-  Zie *Klank maken met Claude* hieronder
-- Favoriete klanken: met één klik bewaren en terugzetten (bewaard in deze browser, niet op het pedaal);
-  als bestand te bewaren en weer te openen, bijvoorbeeld om mee te nemen naar een andere computer
-- Alle 9 effectmodules: aan/uit, type kiezen, alle knoppen
-- Draai je aan het pedaal zelf, dan beweegt de app mee
-- Preset kiezen via ◀ ▶ of de lijst met alle 200 presetnamen
-- Volume per preset (AMP MST); ingangs- en OTG-niveau (voor alle presets) als knoppen bij IN en OUT op het pedalboard
-- Expressiepedaal achteraan op het pedalboard; klik erop voor de instellingen
-- Klank opslaan op het pedaal met naam, in een eigen preset (P151–P200)
-- Na een aanpassing verschijnt onderin een balk met **Opslaan in P…** (de huidige eigen preset, of bij een
-  fabriekspreset het gekozen doel) en **Herstel** (het pedaal laadt de opgeslagen versie opnieuw)
-- `.phb`-bestanden openen (meteen hoorbaar), bewaren, en via **Opslaan in** naar het pedaal sturen
-- Back-up van alle presets naar één bestand, en terugzetten
-- Eigen presets P151–P200 leegmaken, alle modules uit en naam EMPTY: allemaal via het prullenbak-icoon boven de lijst,
-  of één plek via de rechtermuisknop in de lijst. Kan pas na een back-up
-- Rechtermuisknop op een eigen preset: huidige klank daar opslaan of de plek leegmaken;
-  op een fabriekspreset: kopiëren naar het gekozen doel (naast de opslaanknop) als startpunt
-- Knoppen zijn met het toetsenbord te bedienen: Tab naar een knop (oranje rand), dan pijltjestoetsen
+## Features
 
-**Fabriekspresets P001–P150 worden nooit overschreven.** Opslaan kan alleen in P151–P200,
-en bij terugzetten van een back-up worden P001–P150 overgeslagen.
+- Reads the current preset; every change goes to the pedal straight away
+- Pedalboard view: the amp on top (a slim AMP link with on/off in the chain), the other modules as
+  stompboxes with patch cables; NS GATE to REVERB sit in an "effects loop" zone (after the amp).
+  Footswitch = on/off, drag a knob sideways, click a pedal's name to open it large with all knobs and its type.
+  Amps show the brand they are modelled on
+- Collapsible preset sidebar
+- **Sound assistant** (chat on the right, toggled with the AI icon top right): describe a sound or name an
+  example ("warm blues like SRV") and fine-tune it in conversation ("more reverb") or with quick buttons.
+  Every suggestion goes straight to the pedal; each answer has **Use this** and **Undo**.
+  See *Making sounds with Claude* below
+- Favorite sounds: save and recall with one click (stored in this browser, not on the pedal);
+  save them to a file and open them again, for example on another computer
+- All 9 effect modules: on/off, type, every knob
+- Turn a knob on the pedal and the app follows
+- Select presets with the arrows or from the list of all 200 preset names
+- Volume per preset (AMP MST); input and OTG level (for all presets) as knobs at IN and OUT on the board
+- Expression pedal at the end of the board; click it for its settings
+- Save a sound with a name to a user preset (P151–P200)
+- After a change a bar appears with **Save to P…** (the current user preset, or the chosen target for a
+  factory preset) and **Revert** (the pedal reloads the stored version)
+- Open `.phb` files (audible straight away), save them, and send them to the pedal with save
+- Backup of all presets to one file, and restore
+- Clear user presets P151–P200 (all modules off, name EMPTY): all of them with the trash icon above the list,
+  or one slot with a right-click in the list. Only after a backup
+- Right-click a user preset: save the current sound there or clear it;
+  right-click a factory preset: copy it to the chosen target (next to the save button) as a starting point
+- Keyboard: Tab to a knob (orange outline), then use the arrow keys
+- Installable as a desktop app
 
-## Starten
+**Factory presets P001–P150 are never overwritten.** Saving only works in P151–P200, and restoring a
+backup skips P001–P150.
 
-Open **https://ekoppen.github.io/dnafx-git-core-editor/** in **Chrome of Edge** (Safari en Firefox kunnen geen WebHID),
-sluit het pedaal aan op de **USB-B**-poort en klik op de stekker linksboven (die wordt groen als er verbinding is).
-Er is geen installatie of account nodig; alles draait in je browser.
+## Getting started
 
-Als app installeren: klik in Chrome op het installeer-icoon rechts in de adresbalk (of ⋮ → Opslaan en delen →
-Pagina installeren als app). Je krijgt een eigen venster en een icoon in het Dock.
+Open **https://ekoppen.github.io/dnafx-git-core-editor/** in **Chrome or Edge** (Safari and Firefox have no
+WebHID), connect the pedal to its **USB-B** port and click the plug icon top left (it turns green when connected).
+Nothing to install, no account; everything runs in your browser.
 
-### Zelf draaien (ontwikkelen)
+To install it as an app: click the install icon on the right of Chrome's address bar (or ⋮ → Cast, save and
+share → Install page as app). You get its own window and a Dock / taskbar icon.
+
+### Running it yourself (development)
 
 ```bash
 cd web
 python3 -m http.server 8765
 ```
 
-Open http://localhost:8765. WebHID werkt alleen via `localhost` of `https`, niet door `index.html` direct te openen.
-Na een wijziging: herladen met **Cmd+Shift+R**. Elke push naar `main` test de code en zet `web/` op GitHub Pages.
+Open http://localhost:8765. WebHID only works on `localhost` or `https`, not by opening `index.html` directly.
+After a change: reload with **Cmd+Shift+R** (Ctrl+Shift+R). Every push to `main` runs the tests and
+publishes `web/` to GitHub Pages.
 
-## Klank maken met Claude
+## Making sounds with Claude
 
-Nodig: een eigen Anthropic API-sleutel (console.anthropic.com → API Keys). Klik op **Sleutel** en plak hem;
-hij wordt alleen in deze browser bewaard (localStorage) en gaat alleen naar `api.anthropic.com`.
+You need your own Anthropic API key (console.anthropic.com → API Keys). Click **Key** and paste it;
+it is stored only in this browser (localStorage) and only sent to `api.anthropic.com`.
 
-- Bij elke vraag gaan je omschrijving, de huidige klank, de lijst met alle types en knoppen en (zodra ze
-  gelezen zijn) de namen en instellingen van alle presets op het pedaal naar Anthropic. De fabriekspresets
-  dienen als voorbeelden; je kunt ernaar verwijzen ("zoals P012", "mijn NOFX PUNK").
-- Een vraag zonder klankwens ("wat doet PRES?") krijgt alleen een antwoord; de klank blijft dan staan.
-- Model: Claude Opus 5.5, met automatisch terugvallen op een ander model als het verzoek geweigerd wordt.
-  De lijst met types wordt gecachet, zodat herhaalde vragen goedkoper zijn.
-- Elk antwoord wordt gecontroleerd: onbekende modules en types worden genegeerd, waarden buiten het bereik
-  worden begrensd.
-- Het voorstel is een startpunt: het model kent veel versterkers en bekende klanken, maar luistert niet.
-- Het is een gesprek: Claude krijgt je eerdere vragen en voorstellen mee, dus "zoals de eerste maar met
-  delay" werkt. Met **Gebruik deze** zet je een eerder voorstel terug, met **Terug** de klank van ervóór;
-  beide worden bij de volgende vraag aan Claude gemeld. **Nieuw** begint opnieuw; herladen van de pagina
-  ook (het gesprek wordt niet bewaard). Een lang gesprek maakt elke vraag iets duurder.
+- With every question, your text, the current sound, the list of all types and knobs and (once read) the
+  names and settings of all presets on your pedal are sent to Anthropic. The factory presets serve as
+  examples; you can refer to them ("like P012", "my NOFX PUNK").
+- A question that doesn't ask for a sound ("what does PRES do?") only gets an answer; the sound stays.
+- Write in any language; Claude answers in the same language.
+- Model: Claude Opus 5.5, automatically falling back to another model if the request is declined.
+  The type list is cached, so follow-up questions cost less.
+- Every answer is checked: unknown modules and types are ignored, out-of-range values are clamped.
+- A suggestion is a starting point: the model knows many amps and famous sounds, but it can't listen.
+- It's a conversation: Claude gets your earlier questions and suggestions, so "like the first one but with
+  delay" works. **Use this** puts an earlier suggestion back, **Undo** the sound from before it; both are
+  passed on to Claude with the next question. **New** starts over, and so does reloading the page
+  (the conversation is not stored). A long conversation makes each question a bit more expensive.
 
-## Testen
+## Tests
 
 ```bash
 node tests/protocol.test.mjs
 ```
 
-Test de berichtopbouw, het controlegetal, het uitlezen van een echt antwoord van het pedaal,
-presetrecords en het openen/bewaren van `tests/JEM 800 OD.phb`.
+Covers message framing, the checksum, parsing a real dump from the pedal, preset records,
+opening/saving `tests/JEM 800 OD.phb`, and how Claude's answers are checked.
 
-## Opbouw
+## Layout
 
-| Bestand | Doel |
+| File | Purpose |
 |---|---|
-| `web/protocol.js` | USB-protocol: berichten bouwen en ontleden |
-| `web/model.js` | Effectdefinities en omzetten van/naar `.phb` |
-| `web/app.js` | Gebruikersinterface en communicatie |
-| `web/board.js` | Pedalboard-weergave (versterker, stompboxen, kabels) |
-| `web/favorites.js` | Favoriete klanken (localStorage) |
-| `web/ai.js` | Klank maken met Claude (omschrijving → preset) |
-| `web/types.json` | Alle effecttypes met hun knoppen en bereiken (eigen opbouw) |
-| `tests/` | Tests (Node, geen extra pakketten) |
+| `web/protocol.js` | USB protocol: building and parsing messages |
+| `web/model.js` | Effect definitions and `.phb` conversion |
+| `web/app.js` | User interface and communication |
+| `web/board.js` | Pedalboard view (amp, stompboxes, cables) |
+| `web/favorites.js` | Favorite sounds (localStorage) |
+| `web/ai.js` | Making sounds with Claude (description → preset) |
+| `web/types.json` | All effect types with their knobs and ranges |
+| `tests/` | Tests (Node, no extra packages) |
 
-## USB-protocol
+## USB protocol
 
-Uit de officiële macOS-app (V1.0.0) gehaald en voor een deel met het pedaal gecontroleerd.
+Worked out from the official macOS app (V1.0.0) and partly verified on the pedal.
 
-- USB-HID, VID `0x0483`, PID `0x5703`, rapporten van 64 bytes: `[lengte, tot 63 bytes data]`
-- Bericht: `AA 55 | lengte (LE, = 1 + data) | cmd | data | CRC16 (big-endian)`
-- CRC: CCITT (poly `0x1021`, start 0) over lengte + cmd + data, daarna geïnverteerd
-- Antwoorden van het pedaal hebben het cmd-nummer met bit 7 uit (`0x96` → `0x16`)
+- USB HID, VID `0x0483`, PID `0x5703`, 64-byte reports: `[length, up to 63 bytes of data]`
+- Message: `AA 55 | length (LE, = 1 + data) | cmd | data | CRC16 (big-endian)`
+- CRC: CCITT (poly `0x1021`, init 0) over length + cmd + data, then inverted
+- Replies from the pedal have the cmd number with bit 7 cleared (`0x96` → `0x16`)
 
-| Cmd | Data | Doel | Getest |
+| Cmd | Data | Purpose | Tested |
 |---|---|---|---|
-| `00` | – | Verbinden, antwoord `01` = naam + versies | ✅ |
-| `B0` | `00` | Huidige preset opvragen, antwoord `30` | ✅ |
-| `96` | preset (1–200) | Preset kiezen | ✅ |
-| `82`+n | 16-bit waarden | Module n wijzigen (n = 0–8) | ✅ |
-| `B4` | pagina, `00` | Pagina op display (6+n = module n) | ✅ |
-| `A4` | niveau (0–21), `00` | Ingangsniveau | ✅ |
-| `97` | preset, naam (14) | Huidige instellingen opslaan (niet gebruikt) | – |
-| `C1` → `A0` | `00` | Alle presets opvragen, antwoorden `20` | ✅ |
-| `A1` | preset | Eén preset opvragen, antwoord `21` | – |
-| `C3` | presetrecord (159) | Preset schrijven, antwoord `43` (opslaan, wissen, terugzetten) | ✅ |
-| `98` / `B3` | 3 waarden | Expressiepedaal | – |
-| `A7` | niveau (0–21), `00` | OTG-uitgangsniveau | – |
+| `00` | – | Connect, reply `01` = name + versions | ✅ |
+| `B0` | `00` | Request current preset, reply `30` | ✅ |
+| `96` | preset (1–200) | Select preset | ✅ |
+| `82`+n | 16-bit values | Change module n (n = 0–8) | ✅ |
+| `B4` | page, `00` | Page on the display (6+n = module n) | ✅ |
+| `A4` | level (0–21), `00` | Input level | ✅ |
+| `97` | preset, name (14) | Store current settings (not used) | – |
+| `C1` → `A0` | `00` | Request all presets, replies `20` | ✅ |
+| `A1` | preset | Request one preset, reply `21` | – |
+| `C3` | preset record (159) | Write preset, reply `43` (save, clear, restore) | ✅ |
+| `98` / `B3` | 3 values | Expression pedal | – |
+| `A7` | level (0–21), `00` | OTG output level | – |
 
-**Module-volgorde:** FX/COMP, DS/OD, AMP, CAB, NS GATE, EQ, MOD, DELAY, REVERB.
-Elke module bestaat uit 16-bit waarden `[aan/uit, type, knop0, knop1, …]` (6, 5, 8, 7, 5, 11, 9, 9, 6 stuks).
+**Module order:** FX/COMP, DS/OD, AMP, CAB, NS GATE, EQ, MOD, DELAY, REVERB.
+Each module is a list of 16-bit values `[on/off, type, knob0, knob1, …]` (6, 5, 8, 7, 5, 11, 9, 9, 6 values).
 
-**Presetrecord (159 bytes):** presetnummer, naam (14 bytes), 9 modules (132 bytes),
-6 waarden expressiepedaal (MODULE_CTRL, PARA_CTRL, FUN_SWITCH, VOL_SWITCH, VOL_MIN, VOL_MAX).
+**Preset record (159 bytes):** preset number, name (14 bytes), 9 modules (132 bytes),
+6 expression pedal values (MODULE_CTRL, PARA_CTRL, FUN_SWITCH, VOL_SWITCH, VOL_MIN, VOL_MAX).
 
-**Waarden:** knoppen met een negatief bereik (EQ, PITCH) worden opgeslagen vanaf 0 (EQ: 16 = 0 dB).
-Delay-tijd staat in ms; in `.phb`-bestanden staat die min 40, net als in de officiële app.
+**Values:** knobs with a negative range (EQ, PITCH) are stored from 0 (EQ: 16 = 0 dB).
+Delay time is in ms; in `.phb` files it is stored minus 40, like the official app does.
 
-## Beperkingen
+## Limitations
 
-- De MASTER-knop op het pedaal is analoog en niet via USB te bedienen of uit te lezen.
-- `web/types.json` bevat alleen feitelijke gegevens (namen, bereiken, eenheden) in een eigen opbouw.
+- The MASTER knob on the pedal is analog and can't be read or set over USB.
+- `web/types.json` holds only factual data (names, ranges, units) in this project's own layout.
