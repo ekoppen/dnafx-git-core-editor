@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNAfx GiT Core Editor</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#16181c">
+<style>
+  :root { --bg:#16181c; --panel:#20242a; --line:#2e333b; --text:#e6e6e6; --dim:#8a919c; --on:#f2a93b; --ok:#5cc27a; --err:#e5605a; }
+  * { box-sizing: border-box; }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; overflow:hidden; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; padding:.75rem 1rem; border-bottom:1px solid var(--line); flex-shrink:0; background:var(--bg); z-index:1; }
+  header h1 { font-size:1rem; margin:0 1rem 0 0; letter-spacing:.05em; }
+  button, input, select { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:.35rem .6rem; }
+  button { cursor:pointer; }
+  #connect.connected { color:var(--ok); border-color:var(--ok); background:#14301c; }
+  button svg { width:18px; height:18px; display:block; } button.icon, #save { padding:.35rem .5rem; } button:hover { border-color:var(--on); }
+  button:disabled { opacity:.4; cursor:default; }
+  .status { color:var(--dim); max-width:14em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .status.ok { color:var(--ok); } .status.err { color:var(--err); }
+  .grp { display:flex; gap:.35rem; align-items:center; }
+  #preset { width:4.5em; text-align:center; } #name { width:11em; }
+  .layout { display:flex; flex:1; min-height:0; }
+  .noside aside, .nochat #chat { display:none; }
+  aside { width:15rem; flex-shrink:0; display:flex; flex-direction:column; border-right:1px solid var(--line); min-height:0; }
+  #clear:not(:disabled):hover { color:var(--err, #e5484d); }
+  aside .tools { display:flex; flex-wrap:wrap; gap:.35rem; padding:.6rem; border-bottom:1px solid var(--line); }
+  #list { overflow:auto; flex:1; padding:.3rem; }
+  #list button { display:block; width:100%; text-align:left; border:0; background:none; padding:.2rem .5rem; font:12px/1.5 ui-monospace, monospace; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #list button:hover { color:var(--text); } #list button.cur { background:var(--panel); color:var(--on); }
+  #list button.sys { opacity:.55; } #list button.sys.cur { opacity:1; }
+  #target { max-width:12em; }
+  #menu { position:fixed; z-index:10; display:flex; flex-direction:column; min-width:14em; padding:.3rem; background:var(--panel); border:1px solid var(--line); border-radius:8px; box-shadow:0 6px 20px #0008; }
+  #menu[hidden] { display:none; }
+  #menu button { border:0; background:none; text-align:left; padding:.35rem .6rem; }
+  #menu button:not(:disabled):hover { background:var(--line); }
+  main { flex:1; min-width:0; overflow:auto; padding:1rem; display:flex; flex-direction:column; gap:1rem; }
+  /* pedalboard (board.js) */
+  #board { display:flex; flex-direction:column; gap:1rem; }
+  .amp { display:flex; flex-direction:column; align-items:center; padding:24px 16px 18px; border-radius:16px; background:radial-gradient(ellipse at 50% 0%, #2d3239 0, #181b1f 70%); border:1px solid var(--line); overflow-x:auto; }
+  .amp label { display:flex; align-items:center; gap:10px; margin-bottom:18px; font-size:12px; letter-spacing:.1em; color:var(--dim); }
+  .amp label select { height:40px; min-width:min(360px, 60vw); letter-spacing:0; }
+  .amp .handle { width:150px; height:16px; flex-shrink:0; border-radius:9px 9px 0 0; background:#0b0b0b; }
+  .cabinet { width:900px; height:230px; flex-shrink:0; box-sizing:border-box; padding:16px; border-radius:16px; display:flex; flex-direction:column; gap:10px; box-shadow:0 26px 50px rgba(0,0,0,.55); }
+  .panel { display:flex; align-items:center; gap:8px; height:112px; flex-shrink:0; padding:0 24px; border-radius:6px; }
+  .panel .badge { margin-right:auto; display:flex; flex-direction:column; white-space:nowrap; }
+  .panel .badge b { font:italic 700 30px/1 Georgia, serif; }
+  .panel .badge small { font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; opacity:.8; margin-top:4px; }
+  .box .br { font-size:9px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; opacity:.85; }
+  .panel .jewel { margin-left:12px; width:18px; height:18px; border-radius:50%; flex-shrink:0; }
+  .grille { flex:1; border-radius:6px; }
+  .amp p { margin:12px 0 0; font-size:13px; } .amp p b { color:var(--on); font-family:ui-monospace, monospace; }
+  .knob { position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10px; font-weight:600; letter-spacing:.08em; }
+  .panel .knob { width:62px; }
+  .knob output { font:700 11px ui-monospace, monospace; color:inherit; white-space:nowrap; }
+  .knob input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:ew-resize; }
+  .knob:has(input:focus-visible) > div { outline:2px solid var(--on); outline-offset:3px; }   /* arrow keys turn the focused knob */
+  .board { padding:34px 14px 8px; border-radius:16px; background:repeating-linear-gradient(90deg, #1b1e22 0 3px, #191c20 3px 6px); border:1px solid var(--line); overflow-x:auto; }
+  .row { position:relative; display:flex; align-items:flex-start; margin:0 auto; }
+  .row > svg { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+  .port { width:76px; height:296px; flex-shrink:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:10px; font-size:11px; letter-spacing:.12em; color:var(--dim); }
+  .port .plate { width:72px; padding:8px 4px 6px; border-radius:8px; background:linear-gradient(#3a3e44, #24272b); box-shadow:inset 0 1px 0 rgba(255,255,255,.15), 0 4px 8px rgba(0,0,0,.4); display:flex; flex-direction:column; align-items:center; gap:2px; color:#d9dce0; }
+  .port .plate .knob { font-size:9px; } .port .plate small { font-size:8px; letter-spacing:0; opacity:.6; }
+  .expp { width:112px; height:296px; flex-shrink:0; padding:0; border:0; background:none; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:0; color:#d9dce0; }
+  .expp .treadle { width:92px; height:196px; border-radius:16px 16px 6px 6px; transform:perspective(320px) rotateX(16deg); transform-origin:bottom;
+    background:repeating-linear-gradient(0deg, #1a1a1a 0 7px, #2c2c2c 7px 9px); box-shadow:inset 0 0 0 5px #4a4e54, inset 0 0 0 6px #222, 0 10px 18px rgba(0,0,0,.5); }
+  .expp .base { width:108px; margin-top:-4px; padding:8px 6px 10px; border-radius:8px; background:linear-gradient(#4d5157, #2a2d31); box-shadow:0 8px 0 rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.2); display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .expp .base b { font:italic 700 15px/1 Georgia, serif; } .expp .base small { font-size:9px; opacity:.8; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .expp:hover .treadle { box-shadow:inset 0 0 0 5px var(--on), inset 0 0 0 6px #222, 0 10px 18px rgba(0,0,0,.5); }
+  .box { position:relative; flex-shrink:0; width:112px; height:296px; box-sizing:border-box; padding:14px 8px 12px; border-radius:10px; display:flex; flex-direction:column; align-items:center; gap:6px; transition:opacity .15s, filter .15s; }
+  .box.off, .amplink.off { opacity:.55; filter:saturate(.45); }
+  .amplink { position:relative; flex-shrink:0; width:64px; height:296px; box-sizing:border-box; padding:12px 4px; border-radius:10px; display:flex; flex-direction:column; align-items:center; gap:6px;
+    background:linear-gradient(#34383e, #1e2125); box-shadow:0 8px 0 rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.18); color:#d9dce0; }
+  .amplink .up { width:44px; height:120px; padding:0; border:1px dashed #5a5f66; border-radius:8px; background:none; color:var(--on); display:flex; align-items:center; justify-content:center; }
+  .amplink .up svg { width:24px; height:24px; margin:auto; }
+  .amplink .bottom { margin-top:auto; display:flex; flex-direction:column; align-items:center; gap:8px; } .amplink .up:hover { border-color:var(--on); }
+  .amplink b { font:italic 700 13px/1 Georgia, serif; }
+  .loop { position:absolute; top:-16px; border:1px dashed rgba(242,169,59,.45); border-radius:14px; background:rgba(242,169,59,.04); pointer-events:none; }
+  .loop span { position:absolute; top:-9px; left:14px; padding:0 6px; background:#1a1d21; color:var(--on); font-size:10px; letter-spacing:.14em; }
+  .box .knobs { display:grid; grid-template-columns:1fr 1fr; gap:4px 6px; width:100%; height:120px; align-content:start; }
+  .box .knob { font-size:7.5px; letter-spacing:0; } .box .knob .kl { max-width:46px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .box .knob output { font-size:9px; }
+  .box .chip { width:100%; min-height:44px; border:0; padding:4px; background:transparent; }
+  .box .chip.dark { background:rgba(0,0,0,.62); border-radius:4px; }
+  .box .chip:hover { outline:1px solid currentColor; }
+  .box .nm { font:italic 700 13px/1.1 Georgia, serif; }
+  .box .bottom { margin-top:auto; display:flex; flex-direction:column; align-items:center; gap:8px; }
+  .led { width:10px; height:10px; border-radius:50%; background:#3a1715; box-shadow:inset 0 1px 2px rgba(0,0,0,.6); }
+  .led.on { background:#ff4a3a; box-shadow:0 0 9px 3px rgba(255,74,58,.75); }
+  .foot { width:36px; height:36px; padding:0; border:0; border-radius:50%; background:radial-gradient(circle at 40% 35%, #fff 0 10%, #cfd3d7 32%, #7e848b 72%, #4b5057 100%); box-shadow:0 0 0 4px #9aa0a6, 0 0 0 6px #2f3236, 0 4px 6px 6px rgba(0,0,0,.3); }
+  .box .mod { font:9px ui-monospace, monospace; letter-spacing:.14em; opacity:.75; }
+  #chatToggle { margin-left:auto; } .nochat #chatToggle { color:var(--dim); } #chatToggle { color:var(--on); }
+  #chat { width:24rem; flex-shrink:0; display:flex; flex-direction:column; border-left:1px solid var(--line); min-height:0; background:#14161a; }
+  .chead { display:flex; align-items:center; gap:.35rem; padding:.6rem; border-bottom:1px solid var(--line); }
+  .chead h2 { margin:0 auto 0 0; font-size:.8rem; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); }
+  #chatLog { flex:1; overflow:auto; padding:.75rem; display:flex; flex-direction:column; gap:.6rem; }
+  .msg { max-width:88%; padding:.55rem .75rem; border-radius:12px; font-size:13px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .msg.user { align-self:flex-end; background:#3a2c14; border:1px solid #6b4f1f; border-bottom-right-radius:4px; }
+  .msg.bot { align-self:flex-start; background:var(--panel); border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .msg.bot b { display:block; color:var(--on); font-family:ui-monospace, monospace; margin-bottom:.2rem; }
+  .msg.bot .acts { display:flex; gap:.35rem; margin-top:.45rem; }
+  .msg.bot .acts button { font-size:12px; padding:.2rem .5rem; }
+  .msg.bot.current { border-color:var(--on); }
+  .msg.err { align-self:flex-start; color:var(--err); background:none; border:1px dashed var(--err); }
+  .msg.wait { align-self:flex-start; color:var(--dim); font-style:italic; }
+  .msg.hello { align-self:stretch; max-width:none; color:var(--dim); background:none; border:1px dashed var(--line); }
+  #chips { display:flex; flex-wrap:wrap; gap:.3rem; padding:0 .6rem .5rem; }
+  #chips button { font-size:12px; padding:.2rem .55rem; border-radius:999px; color:var(--dim); }
+  #chips button:hover { color:var(--text); }
+  #chatForm { display:flex; gap:.4rem; padding:.6rem; border-top:1px solid var(--line); }
+  #aiText { flex:1; resize:none; font:inherit; color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:.45rem .6rem; }
+  #aiGo { align-self:flex-end; background:var(--on); color:#1a1205; border:0; font-weight:600; height:2.4rem; }
+  #favs { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
+  #favs .ttl { font-size:.8rem; letter-spacing:.1em; color:var(--dim); text-transform:uppercase; margin-right:.3rem; }
+  #favs .add { border-style:dashed; }
+  #favs .io { font-size:12px; color:var(--dim); }
+  #favs .chipwrap { display:inline-flex; }
+  #favs .fav { border-radius:6px 0 0 6px; border-right:0; }
+  #favs .fav:hover { color:var(--on); }
+  #favs .del { border-radius:0 6px 6px 0; color:var(--dim); padding:.35rem .45rem; }
+  #favs .del:hover { color:var(--err); }
+  #favs .empty { color:var(--dim); font-size:12px; }
+  #unsaved { position:sticky; bottom:0; z-index:2; display:flex; align-items:center; gap:.5rem; padding:.6rem .8rem; border:1px solid var(--on); border-radius:10px; background:#241c0e; box-shadow:0 -6px 20px rgba(0,0,0,.5); }
+  #unsaved[hidden] { display:none; }
+  #unsavedText { margin-right:auto; color:var(--on); }
+  #quickSave { background:var(--on); color:#1a1205; border:0; font-weight:600; }
+  .hint { margin:0; color:var(--dim); font-size:12px; }
+  dialog#pedal { padding:1rem 1.25rem 1.5rem; border:1px solid var(--line); border-radius:14px; background:var(--bg); color:var(--text); width:min(560px, 94vw); }
+  dialog#pedal::backdrop { background:rgba(0,0,0,.6); }
+  .dhead { display:flex; justify-content:space-between; align-items:center; margin-bottom:.75rem; }
+  .dhead h2 { margin:0; font-size:.9rem; letter-spacing:.1em; color:var(--dim); }
+  #pedalBody .type { display:flex; align-items:center; gap:.5rem; margin-bottom:1rem; color:var(--dim); font-size:12px; }
+  #pedalBody .type select { flex:1; height:40px; }
+  .big { border-radius:14px; padding:22px 18px 20px; display:flex; flex-direction:column; align-items:center; gap:16px; transition:opacity .15s, filter .15s; }
+  .big.off { opacity:.6; filter:saturate(.45); }
+  .big .head { text-align:center; }
+  .big .br { font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; opacity:.85; }
+  .big .nm { font:italic 700 28px/1.1 Georgia, serif; }
+  .big .or { font-size:12px; opacity:.8; margin-top:2px; }
+  .big .knobs { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px 10px; width:100%; }
+  .big .knob { font-size:10px; } .big .knob output { font-size:12px; }
+  .big .bottom { display:flex; flex-direction:column; align-items:center; gap:12px; margin-top:6px; }
+  .big .foot { width:52px; height:52px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:.75rem; }
+  .card.on { border-color:var(--on); }
+  .card h2 { display:flex; justify-content:space-between; align-items:center; margin:0 0 .5rem; font-size:.85rem; letter-spacing:.08em; }
+  .card select.type { width:100%; margin-bottom:.5rem; }
+  .p { display:grid; grid-template-columns:5.5em minmax(0,1fr) 5em; gap:.5rem; align-items:center; margin:.25rem 0; font-size:.8rem; }
+  .p output { text-align:right; color:var(--on); font-variant-numeric:tabular-nums; }
+  .p select { padding:.15rem; }
+  input[type=range] { accent-color:var(--on); padding:0; }
+  .switch { width:2.6em; height:1.4em; appearance:none; border-radius:1em; background:var(--line); position:relative; cursor:pointer; padding:0; }
+  .switch::after { content:''; position:absolute; top:.15em; left:.15em; width:1.1em; height:1.1em; border-radius:50%; background:var(--dim); transition:.15s; }
+  .switch:checked { background:var(--on); } .switch:checked::after { left:1.35em; background:#fff; }
+  .exp .p { grid-template-columns:7em 1fr; }
+  details { margin:0; } summary { cursor:pointer; color:var(--dim); }
+  #log { height:14em; overflow:auto; background:#0e0f12; border:1px solid var(--line); border-radius:6px; padding:.5rem; font:12px/1.35 ui-monospace, monospace; white-space:pre; color:var(--dim); }
+  .warn { margin:1rem; padding:.75rem; border:1px solid var(--err); border-radius:8px; }
+</style>
+</head>
+<body>
+<header>
+  <button id="side" class="icon" aria-label="Zijbalk in- of uitklappen" title="Zijbalk in-/uitklappen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+  <h1>DNAfx GiT Core</h1>
+  <button id="connect" class="icon" title="Verbind met het pedaal via USB" aria-label="Verbind pedaal"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5"/><path d="M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></svg></button>
+  <span id="status" class="status">niet verbonden</span>
+  <span class="grp">Preset
+    <button id="prev" class="icon" title="Vorige preset" aria-label="Vorige preset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <input id="preset" type="number" min="1" max="200" value="1">
+    <button id="next" class="icon" title="Volgende preset" aria-label="Volgende preset"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button id="read" class="icon" title="Huidige preset opnieuw van het pedaal lezen" aria-label="Huidige preset lezen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+  </span>
+  <span class="grp" title="Volume van deze preset (AMP MST)">Volume
+    <input id="vol" type="range" min="0" max="100" value="0">
+    <output id="volOut" style="width:2.2em;color:var(--on)">0</output>
+  </span>
+  <span class="grp">
+    <input id="name" maxlength="14" placeholder="Presetnaam">
+    <button id="save" class="needs-idle" title="Opslaan op het pedaal in de gekozen plek (alleen eigen presets P151-P200)" aria-label="Opslaan op het pedaal in"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="6" rx="1"/></svg></button>
+    <select id="target"></select>
+  </span>
+  <span class="grp">
+    <button id="import" class="icon" title="Presetbestand (.phb) openen" aria-label="Presetbestand openen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1"/><path d="M3 7v11a1 1 0 0 0 1 1h13.5a1 1 0 0 0 1-.8L21 11H7.5a1 1 0 0 0-1 .8L4 19"/></svg></button>
+    <button id="export" class="icon" title="Klank bewaren als presetbestand (.phb)" aria-label="Klank bewaren als bestand"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></button>
+    <input id="file" type="file" accept=".phb,.json" hidden>
+  </span>
+  <button id="chatToggle" class="icon" title="Klank-assistent (AI) in-/uitklappen" aria-label="Klank-assistent" aria-controls="chat"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/><path d="M5 3.5l.6 1.4L7 5.5l-1.4.6L5 7.5l-.6-1.4L3 5.5l1.4-.6z"/></svg></button>
+</header>
+<div id="nohid" class="warn" hidden>Deze browser ondersteunt geen WebHID. Gebruik Chrome of Edge (via http://localhost). Bestanden openen/bewaren werkt wel.</div>
+<div class="layout">
+  <aside>
+    <div class="tools">
+      <button id="readAll" class="icon needs-idle" title="Namen en inhoud van alle presets van het pedaal lezen" aria-label="Alle presets lezen"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h10M4 18h6"/><path d="M19 9v10"/><path d="M16 16l3 3 3-3"/></svg></button>
+      <button id="backup" class="icon needs-idle" title="Back-up: alle presets als één bestand bewaren" aria-label="Back-up maken"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg></button>
+      <button id="restore" class="icon needs-idle" title="Back-up terugzetten op het pedaal (overschrijft eigen presets)" aria-label="Back-up terugzetten"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v5h5"/><path d="M12 8v4l3 2"/></svg></button>
+      <button id="clear" class="icon danger" disabled title="Eigen presets P151-P200 leegmaken (kan pas na een back-up)" aria-label="Eigen presets leegmaken"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></button>
+      <input id="restoreFile" type="file" accept=".json" hidden>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <main><div id="favs"></div><div id="board"></div>
+    <div id="unsaved" hidden>
+      <span id="unsavedText"></span>
+      <button id="revert" title="Wijzigingen weggooien: het pedaal laadt de opgeslagen versie">Herstel</button>
+      <button id="quickSave" class="needs-idle"></button>
+    </div>
+    <details><summary>USB-log</summary><div id="log"></div></details>
+    <p class="hint">Onafhankelijk project, geen officieel product van Harley Benton of Thomann. Gebruik op eigen risico: maak eerst een back-up. Fabriekspresets P001–P150 worden nooit overschreven. Versterkernamen zijn alleen ter vergelijking; merken zijn van hun eigenaars.</p></main>
+  <section id="chat" aria-label="Klank-assistent">
+    <div class="chead">
+      <h2>Klank-assistent</h2>
+      <button id="aiNew" title="Vergeet de eerdere vragen en begin opnieuw">Nieuw</button>
+      <button id="aiKey" title="Anthropic API-sleutel instellen. Je vragen en de huidige klank gaan naar Anthropic.">Sleutel</button>
+    </div>
+    <div id="chatLog" aria-live="polite"></div>
+    <div id="chips"></div>
+    <form id="chatForm">
+      <textarea id="aiText" rows="3" placeholder="Omschrijf een klank, noem een voorbeeld of stuur bij: 'warme blues zoals SRV', 'meer galm', 'zoals de eerste maar met delay'" aria-label="Bericht aan de klank-assistent"></textarea>
+      <button id="aiGo" type="submit">Stuur</button>
+    </form>
+  </section>
+</div>
+<div id="menu" hidden></div>
+<dialog id="pedal" aria-labelledby="pedalTitle">
+  <div class="dhead"><h2 id="pedalTitle"></h2><button id="pedalClose" aria-label="Sluiten">✕</button></div>
+  <div id="pedalBody"></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
