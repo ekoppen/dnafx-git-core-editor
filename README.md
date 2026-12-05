@@ -1,10 +1,35 @@
-# DNAfx GiT Core editor
+<p align="center"><img src="web/icon.svg" width="96" height="96" alt=""></p>
 
-A browser editor for the **Harley Benton DNAfx GiT Core** guitar multi-effect.
-It talks to the pedal directly over USB (WebHID): no drivers, no installation.
-The drum machine is deliberately left out.
+<h1 align="center">DNAfx GiT Core Editor</h1>
 
-**Open it: https://ekoppen.github.io/dnafx-git-core-editor/** (Chrome or Edge)
+<p align="center">Edit every sound on your Harley Benton DNAfx GiT Core — in the browser, over USB.</p>
+
+<p align="center">
+  <img alt="No install · Chrome &amp; Edge" src="https://img.shields.io/badge/no%20install-Chrome%20%26%20Edge-f2a93b?style=flat-square">
+  <img alt="Factory presets protected" src="https://img.shields.io/badge/factory%20presets-protected-2e333b?style=flat-square">
+  <img alt="AI sound assistant" src="https://img.shields.io/badge/AI-sound%20assistant-2e333b?style=flat-square">
+  <img alt="MIT license, unofficial" src="https://img.shields.io/badge/license-MIT%20%C2%B7%20unofficial-2e333b?style=flat-square">
+</p>
+
+<p align="center"><b><a href="https://ekoppen.github.io/dnafx-git-core-editor/">Open the editor →</a></b> &nbsp;·&nbsp; <a href="#get-started-in-3-steps">How to connect</a> &nbsp;·&nbsp; <a href="#faq">FAQ</a></p>
+
+![The editor: amp on top, the effect chain as a pedalboard, the sound assistant on the right](docs/board.jpg)
+
+| **A real pedalboard** | **Describe a sound** | **Safe by design** |
+|---|---|---|
+| All 9 modules as stompboxes. Drag a knob, hit a footswitch, and the pedal follows instantly — and the other way round. | "Warm blues like SRV", then "more reverb". Claude builds it from the pedal's own types, with your own API key. | Factory presets P001–P150 are never written. Back up all 200 presets to one file and restore any time. |
+
+## Get started in 3 steps
+
+1. Open **[the editor](https://ekoppen.github.io/dnafx-git-core-editor/)** in **Chrome or Edge** on Mac, Windows or Linux.
+2. Connect the pedal's **USB-B** port to your computer.
+3. Click the **plug** top left and pick the pedal. It turns green, and all presets are read.
+
+Then make a backup first: the archive icon above the preset list saves all 200 presets to one file.
+
+| A pedal, opened large | First visit |
+|---|---|
+| ![A delay pedal opened large with all its knobs](docs/pedal.jpg) | ![The welcome screen with three steps](docs/welcome.jpg) |
 
 > Independent project, **not an official product** of Harley Benton or Thomann. Use at your own risk and
 > make a backup first. Brand and amp names belong to their owners and are only used for comparison
@@ -44,16 +69,12 @@ The drum machine is deliberately left out.
 **Factory presets P001–P150 are never overwritten.** Saving only works in P151–P200, and restoring a
 backup skips P001–P150.
 
-## Getting started
-
-Open **https://ekoppen.github.io/dnafx-git-core-editor/** in **Chrome or Edge** (Safari and Firefox have no
-WebHID), connect the pedal to its **USB-B** port and click the plug icon top left (it turns green when connected).
-Nothing to install, no account; everything runs in your browser.
+## Install as an app
 
 To install it as an app: click the install icon on the right of Chrome's address bar (or ⋮ → Cast, save and
 share → Install page as app). You get its own window and a Dock / taskbar icon.
 
-### Running it yourself (development)
+## Running it yourself (development)
 
 ```bash
 cd web
@@ -82,6 +103,44 @@ it is stored only in this browser (localStorage) and only sent to `api.anthropic
   delay" works. **Use this** puts an earlier suggestion back, **Undo** the sound from before it; both are
   passed on to Claude with the next question. **New** starts over, and so does reloading the page
   (the conversation is not stored). A long conversation makes each question a bit more expensive.
+
+## FAQ
+
+**Which browsers work?**
+Chrome and Edge (and most other Chromium-based browsers) on Mac, Windows, Linux and ChromeOS.
+Safari and Firefox don't support WebHID, so they can't talk to the pedal. Phones and tablets: not supported.
+
+**The pedal doesn't show up when I click the plug.**
+Use a data USB cable on the pedal's **USB-B** port (not the charging-only kind), close the official editor
+(only one program can talk to the pedal at a time) and try another USB port. On Linux you may need a udev
+rule for vendor `0483`, product `5703`.
+
+**Can this break my pedal or my presets?**
+Factory presets P001–P150 are never written: the editor refuses to. Saving, copying, clearing and restoring
+only touch P151–P200. Make a backup first (archive icon above the preset list); you can restore it at any time.
+
+**Where is my Anthropic API key stored? Does it survive updates?**
+Only in your own browser (localStorage), never on a server of this project or GitHub. It is sent only to
+`api.anthropic.com`, with each question. It survives updates of the editor and installing it as an app.
+It is gone when you clear the site data for `ekoppen.github.io`, in a private/incognito window, and in another
+browser or on another computer: paste it again there. Note that all `*.github.io` pages of the same GitHub
+user share this storage. Remove the key with **Key** → leave the field empty.
+
+**What does the sound assistant cost?**
+The editor is free. The assistant uses your own Anthropic account and is billed per question by Anthropic,
+usually a few cents to roughly ten cents; a long conversation costs a bit more per question. Without a key everything else works.
+
+**What does the assistant send to Anthropic?**
+Your question, the current sound, the list of effect types and knobs, and (once read) the names and settings
+of the presets on your pedal. Nothing else, and nothing is sent until you ask something.
+
+**Where are my favorites?**
+In this browser too. Use the download icon in the favorites bar to save them to a file and the folder icon
+to load them elsewhere.
+
+**Is the drum machine supported?** No, deliberately not.
+
+**Is this made by Harley Benton?** No, it's an independent project. Bugs and ideas: open an issue.
 
 ## Tests
 

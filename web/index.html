@@ -127,6 +127,21 @@
   .hint { margin:0; color:var(--dim); font-size:12px; }
   dialog#pedal { padding:1rem 1.25rem 1.5rem; border:1px solid var(--line); border-radius:14px; background:var(--bg); color:var(--text); width:min(560px, 94vw); }
   dialog#pedal::backdrop { background:rgba(0,0,0,.6); }
+  dialog#welcome { width:min(720px, 94vw); box-sizing:border-box; padding:40px 44px 32px; border:1px solid var(--line); border-radius:18px; background:var(--panel); color:var(--text); box-shadow:0 30px 80px rgba(0,0,0,.6); }
+  dialog#welcome::backdrop { background:rgba(10,11,13,.72); }
+  #welcome .wh { display:flex; align-items:center; gap:18px; margin-bottom:26px; }
+  #welcome h1 { margin:0; font-size:30px; color:#f4f4f4; } #welcome .wh p { margin:4px 0 0; color:#a3aab4; }
+  #welcome ol { margin:0 0 26px; padding:0; list-style:none; display:flex; flex-direction:column; gap:14px; counter-reset:step; }
+  #welcome li { display:flex; gap:16px; align-items:center; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:14px 16px; counter-increment:step; }
+  #welcome li::before { content:counter(step); flex:none; width:34px; height:34px; border-radius:50%; background:var(--on); color:#16181c; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  #welcome li span { display:block; font-size:14px; color:#a3aab4; margin-top:2px; }
+  #welcome .wa { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  #welcome .wa button { font-size:15px; padding:12px 18px; border-radius:10px; }
+  #welcome #wConnect { display:flex; align-items:center; gap:10px; background:var(--on); color:#16181c; border:0; font-weight:600; }
+  #welcome .wa label { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:14px; color:#a3aab4; }
+  #welcome .wa input { width:18px; height:18px; accent-color:var(--on); }
+  #welcome .wf a { color:var(--on); }
+  #welcome .wf { margin:22px 0 0; padding-top:18px; border-top:1px solid var(--line); font-size:13px; line-height:1.55; color:var(--dim); }
   .dhead { display:flex; justify-content:space-between; align-items:center; margin-bottom:.75rem; }
   .dhead h2 { margin:0; font-size:.9rem; letter-spacing:.1em; color:var(--dim); }
   #pedalBody .type { display:flex; align-items:center; gap:.5rem; margin-bottom:1rem; color:var(--dim); font-size:12px; }
@@ -225,6 +240,24 @@
   <div class="dhead"><h2 id="pedalTitle"></h2><button id="pedalClose" aria-label="Close">✕</button></div>
   <div id="pedalBody"></div>
 </dialog>
+<dialog id="welcome" aria-labelledby="wTitle">
+  <div class="wh"><img src="icon.svg" width="56" height="56" alt="">
+    <div><h1 id="wTitle">Welcome to the DNAfx editor</h1><p>Edit every sound on your DNAfx GiT Core, right here.</p></div></div>
+  <ol>
+    <li><div><b>Plug in the pedal</b><span>USB cable from the pedal's USB-B port to this computer.</span></div></li>
+    <li><div><b>Click Connect and pick “DNAfx GiT Core”</b><span>The plug top left turns green. All presets are read automatically.</span></div></li>
+    <li><div><b>Make a backup first</b><span>The archive icon above the preset list saves all 200 presets to a file. Factory presets are never overwritten.</span></div></li>
+  </ol>
+  <div class="wa">
+    <button id="wConnect" type="button"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5"/><path d="M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></svg>Connect pedal</button>
+    <button id="wLater" type="button">Look around first</button>
+    <label><input id="wHide" type="checkbox"> Don't show again</label>
+  </div>
+  <p class="wf">Needs Chrome or Edge. Tip: the sparkle icon top right opens the sound assistant — describe a sound and it appears on the pedal.
+    Questions? See the <a href="https://github.com/ekoppen/dnafx-git-core-editor#faq" target="_blank" rel="noopener">FAQ</a>.
+    Independent project, not affiliated with Harley Benton or Thomann.</p>
+</dialog>
+<script type="module" src="welcome.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
