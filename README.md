@@ -13,6 +13,8 @@
 
 <p align="center"><b><a href="https://ekoppen.github.io/dnafx-git-core-editor/">Open the editor →</a></b> &nbsp;·&nbsp; <a href="#get-started-in-3-steps">How to connect</a> &nbsp;·&nbsp; <a href="#faq">FAQ</a></p>
 
+> **Work in progress.** Most of it is tested on a real pedal, but not everything yet — see [Status](#status).
+
 ![The editor: amp on top, the effect chain as a pedalboard, the sound assistant on the right](docs/board.jpg)
 
 | **A real pedalboard** | **Describe a sound** | **Safe by design** |
@@ -34,6 +36,18 @@ Then make a backup first: the archive icon above the preset list saves all 200 p
 > Independent project, **not an official product** of Harley Benton or Thomann. Use at your own risk and
 > make a backup first. Brand and amp names belong to their owners and are only used for comparison
 > ("modelled on"). License: MIT, see `LICENSE`.
+
+## Status
+
+Tested on a real DNAfx GiT Core: connecting, reading the current preset and all 200 presets, selecting presets,
+changing modules, types and knobs, the input level, and saving to a user preset.
+
+Not yet tested on a real pedal: **Revert**, copying a factory preset, clearing and restoring user presets,
+the **OTG output level** and the **expression pedal** settings. They use commands taken from the official
+editor and are expected to work. Tried them? Please open an issue with what happened.
+
+The editor shows its version at the bottom of the page. When a newer version is published while it is open,
+a bar offers to reload.
 
 ## Features
 

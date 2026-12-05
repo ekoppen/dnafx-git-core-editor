@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: 22
       - run: node tests/protocol.test.mjs
+      # Version shown in the app; a changed file tells open tabs a new version is online.
+      - run: echo "{\"version\":\"$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}\"}" > web/version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

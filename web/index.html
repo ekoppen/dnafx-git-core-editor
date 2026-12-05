@@ -170,6 +170,7 @@
   .exp .p { grid-template-columns:7em 1fr; }
   details { margin:0; } summary { cursor:pointer; color:var(--dim); }
   #log { height:14em; overflow:auto; background:#0e0f12; border:1px solid var(--line); border-radius:6px; padding:.5rem; font:12px/1.35 ui-monospace, monospace; white-space:pre; color:var(--dim); }
+  #update { border-color:var(--on); background:#241c0e; display:flex; align-items:center; gap:.75rem; } #update[hidden] { display:none; }
   .warn { margin:1rem; padding:.75rem; border:1px solid var(--err); border-radius:8px; }
 </style>
 </head>
@@ -201,6 +202,7 @@
   </span>
   <button id="chatToggle" class="icon" title="Show/hide the sound assistant (AI)" aria-label="Sound assistant" aria-controls="chat"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/><path d="M5 3.5l.6 1.4L7 5.5l-1.4.6L5 7.5l-.6-1.4L3 5.5l1.4-.6z"/></svg></button>
 </header>
+<div id="update" class="warn" hidden>A new version of the editor is available. <button id="updateReload" type="button">Reload</button></div>
 <div id="nohid" class="warn" hidden>This browser does not support WebHID. Use Chrome or Edge. Opening and saving files still works.</div>
 <div class="layout">
   <aside>
@@ -220,6 +222,7 @@
       <button id="quickSave" class="needs-idle"></button>
     </div>
     <details><summary>USB-log</summary><div id="log"></div></details>
+    <p class="hint"><b>Work in progress.</b> Not every feature has been tested on a real pedal yet (see the README). <span id="version"></span></p>
     <p class="hint">Independent project, not an official product of Harley Benton or Thomann. Use at your own risk: make a backup first. Factory presets P001–P150 are never overwritten. Amp names are for comparison only; trademarks belong to their owners.</p></main>
   <section id="chat" aria-label="Sound assistant">
     <div class="chead">
@@ -258,6 +261,7 @@
     Independent project, not affiliated with Harley Benton or Thomann.</p>
 </dialog>
 <script type="module" src="welcome.js"></script>
+<script type="module" src="version.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
