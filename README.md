@@ -24,7 +24,7 @@
 ## Get started in 3 steps
 
 1. Open **[the editor](https://ekoppen.github.io/dnafx-git-core-editor/)** in **Chrome or Edge** on Mac, Windows or Linux.
-2. Connect the pedal's **USB-B** port to your computer.
+2. Connect the pedal's **USB-C** port to your computer.
 3. Click the **plug** top left and pick the pedal. It turns green, and all presets are read.
 
 Then make a backup first: the archive icon above the preset list saves all 200 presets to one file.
@@ -125,7 +125,7 @@ Chrome and Edge (and most other Chromium-based browsers) on Mac, Windows, Linux 
 Safari and Firefox don't support WebHID, so they can't talk to the pedal. Phones and tablets: not supported.
 
 **The pedal doesn't show up when I click the plug.**
-Use a data USB cable on the pedal's **USB-B** port (not the charging-only kind), close the official editor
+Use a data USB cable on the pedal's **USB-C** port (not the charging-only kind), close the official editor
 (only one program can talk to the pedal at a time) and try another USB port. On Linux you may need a udev
 rule for vendor `0483`, product `5703`.
 
