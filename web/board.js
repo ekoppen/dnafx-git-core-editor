@@ -130,8 +130,9 @@ function knob(p, w, idx, size, look, onChange) {
 }
 
 // onChange(i, done): module i changed; done = the drag ended (time to redraw other views).
-// sys = {input, otg} (global levels 0-21, null = unknown); onSys(key, value); onExp() opens the expression pedal.
-export function renderBoard(root, { state, defs, selected, onSelect, onChange, sys, onSys, onExp }) {
+// sys = {input, otg} (global levels 0-21, null = unknown); onSys(key, value); onExp() opens the expression pedal;
+// onListen() opens the tuner.
+export function renderBoard(root, { state, defs, selected, onSelect, onChange, sys, onSys, onExp, onListen }) {
   const tOf = (i) => typeOf(state, defs, i);
 
   // --- amp cabinet ---
@@ -207,6 +208,19 @@ export function renderBoard(root, { state, defs, selected, onSelect, onChange, s
     k.title = tip;
     return el('div', { className: 'port' }, el('div', { className: 'plate' }, k, el('small', { textContent: 'all presets' })), el('span', { textContent: t }));
   };
+  // OUT = the pedal's USB audio (OTG): what the computer hears, so it's the tuner's and recording's signal.
+  // Its display shows the tuner's note (listen.js writes into #otgLcd) or MUTE when the level is 0.
+  const usbOut = () => {
+    const v = [sys?.otg ?? 0];
+    const lcd = el('button', { id: 'otgLcd', className: 'lcd', title: 'Open the tuner', ariaLabel: 'Open the tuner' });
+    const mark = () => { lcd.classList.toggle('mute', sys?.otg === 0); if (!lcd.dataset.live) lcd.textContent = sys?.otg === 0 ? 'MUTE' : 'TUNE'; };
+    lcd.onclick = () => onListen?.();
+    const k = knob({ ...LEVEL, name: 'LEVEL' }, v, 0, 32, { knob: null, mark: '#f4f4f4' }, () => { onSys?.('otg', v[0]); mark(); });
+    k.title = 'USB audio level (OTG): what the computer hears, for the tuner and recording. Applies to all presets; 0 = silent';
+    mark();
+    return el('div', { className: 'port usb' }, el('div', { className: 'plate' }, el('b', { textContent: 'USB AUDIO' }), lcd, k,
+      el('small', { textContent: 'tuner · recording' })), el('span', { textContent: 'OUT' }));
+  };
   // Expression pedal: not in the audio path, so it stands apart after OUT.
   const e = state.exp, active = e.VOL_SWITCH || e.FUN_SWITCH;
   const expText = [e.VOL_SWITCH ? `volume ${e.VOL_MIN}-${e.VOL_MAX}` : '', e.FUN_SWITCH ? `${MODULES[e.MODULE_CTRL] ?? ''} #${e.PARA_CTRL}` : ''].filter(Boolean).join(' · ') || 'off';
@@ -220,7 +234,7 @@ export function renderBoard(root, { state, defs, selected, onSelect, onChange, s
     `left:${left(loopStart) - 12}px;width:${left(9) - G - left(loopStart) + 24}px;height:${PH + 30}px`);
   const row = css(el('div', { className: 'row' }, loop, svg,
     port('IN', 'input', 'INPUT', 'Input level of the pedal (applies to all presets)'), ...boxes,
-    port('OUT', 'otg', 'OTG', 'OTG output level (USB audio, applies to all presets)'), exp), `width:${rowW}px;height:${rowH}px;gap:${G}px`);
+    usbOut(), exp), `width:${rowW}px;height:${rowH}px;gap:${G}px`);
   const on = state.modules.filter((w) => w[0]).length;
   root.replaceChildren(amp, el('section', { className: 'board', ariaLabel: 'Pedalboard' }, row),
     el('p', { className: 'hint', textContent: `Drag a knob sideways · click the name for the whole pedal · footswitch = on/off · ${on} of 9 active` }));

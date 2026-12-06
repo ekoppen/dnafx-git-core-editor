@@ -43,7 +43,7 @@ Tested on a real DNAfx GiT Core: connecting, reading the current preset and all 
 changing modules, types and knobs, the input level, and saving to a user preset.
 
 Not yet tested on a real pedal: **Revert**, copying a factory preset, clearing and restoring user presets,
-the **OTG output level**, the **expression pedal** settings, the **listen panel** with the pedal as audio input, and switching effects off while tuning. They use commands taken from the official
+the **expression pedal** settings and switching effects off while tuning. The OTG level and the pedal as audio input work. They use commands taken from the official
 editor and are expected to work. Tried them? Please open an issue with what happened.
 
 The editor shows its version at the bottom of the page. When a newer version is published while it is open,
@@ -66,7 +66,9 @@ a bar offers to reload.
 - All 9 effect modules: on/off, type, every knob
 - Turn a knob on the pedal and the app follows
 - Select presets with the arrows or from the list of all 200 preset names
-- Volume per preset (AMP MST); input and OTG level (for all presets) as knobs at IN and OUT on the board
+- Volume per preset (AMP MST); input level at IN on the board; at the end of the board the **USB AUDIO** unit:
+  the pedal's USB audio (OTG) level, which is what the computer hears for the tuner and recording (0 = silent,
+  shown as MUTE), with a display that shows the tuner's note; click it to open the tuner
 - Expression pedal at the end of the board; click it for its settings
 - Save a sound with a name to a user preset (P151–P200)
 - After a change a bar appears with **Save to P…** (the current user preset, or the chosen target for a
@@ -164,6 +166,10 @@ No, Claude can't hear audio. The editor measures both sounds in your browser (to
 and how compressed or distorted they are) and sends only those numbers, as text you can read before pressing Send.
 The audio never leaves your computer.
 
+**The tuner or level meter hears nothing from the pedal.**
+Check LEVEL on the USB AUDIO unit at the end of the board: at 0 the pedal sends no USB audio (the display shows
+MUTE). Also pick the pedal as input in the listen panel, and allow microphone access when Chrome asks.
+
 **Is the drum machine supported?** No, deliberately not.
 
 **Is this made by Harley Benton?** No, it's an independent project. Bugs and ideas: open an issue.
@@ -215,7 +221,7 @@ Worked out from the official macOS app (V1.0.0) and partly verified on the pedal
 | `A1` | preset | Request one preset, reply `21` | – |
 | `C3` | preset record (159) | Write preset, reply `43` (save, clear, restore) | ✅ |
 | `98` / `B3` | 3 values | Expression pedal | – |
-| `A7` | level (0–21), `00` | OTG output level | – |
+| `A7` | level (0–21), `00` | OTG output level (USB audio) | ✅ |
 
 **Module order:** FX/COMP, DS/OD, AMP, CAB, NS GATE, EQ, MOD, DELAY, REVERB.
 Each module is a list of 16-bit values `[on/off, type, knob0, knob1, …]` (6, 5, 8, 7, 5, 11, 9, 9, 6 values).

@@ -10,6 +10,7 @@ const buf = new Float32Array(N);
 const sound = { example: null, mine: null };
 const TUNE_MS = 60, IN_TUNE = 5;   // cents
 let nextTune = 0, lastPitch = 0, recent = [];
+let lastLoud = 0, silentHint = false;
 let hooks = null, cleanSaved = null;   // hooks from app.js; module on/off states while effects are off for tuning
 
 async function listDevices() {
@@ -37,6 +38,7 @@ async function start() {
   const pedal = [...$('lIn').options].find((o) => PEDAL_NAME.test(o.text));
   if (!id && pedal && pedal.value !== current) { $('lIn').value = pedal.value; return start(); }   // prefer the pedal
   $('lMsg').textContent = '';
+  lastLoud = performance.now(); silentHint = false;
   $('lStart').textContent = 'Stop';
   $('hvu').hidden = false;
   setCaptureButtons();
@@ -51,6 +53,7 @@ function stop() {
   $('lStart').textContent = 'Start';
   $('hvu').hidden = true;
   showLevel(FLOOR_DB, false);
+  showTune(null);
   setCaptureButtons();
 }
 
@@ -68,6 +71,14 @@ function tick() {
   analyser.getFloatTimeDomainData(buf);
   const { peak } = levels(buf.subarray(N - 2048));        // the last ~40 ms, so the meter reacts quickly
   if (peak >= 0.99) clipUntil = performance.now() + 1500;
+  if (peak > 0.003) lastLoud = performance.now();
+  else if (performance.now() - lastLoud > 3000 && !silentHint) {
+    silentHint = true;
+    const fromPedal = PEDAL_NAME.test($('lIn').selectedOptions[0]?.text ?? '');
+    if (fromPedal) $('lMsg').textContent = hooks?.otgLevel?.() === 0
+      ? 'No sound from the pedal: its USB audio level is 0. Close this panel and turn up LEVEL on USB AUDIO at the end of the board.'
+      : 'No sound from the pedal yet. Play something, and check LEVEL on USB AUDIO at the end of the board (0 = silent).';
+  }
   shown = Math.max(toDb(peak), shown - 1.2);                // fall back slowly, like a studio meter
   showLevel(shown, performance.now() < clipUntil);
   if (performance.now() >= nextTune) { nextTune = performance.now() + TUNE_MS; tune(buf.subarray(N - 4096)); }
@@ -91,6 +102,12 @@ function tune(samples) {
 }
 
 function showTune(t) {
+  const lcd = $('otgLcd');   // the display on the board's USB AUDIO unit
+  if (lcd) {
+    lcd.dataset.live = stream ? '1' : '';
+    lcd.textContent = t ? t.name.replace(/\d/, '') : stream ? '—' : lcd.classList.contains('mute') ? 'MUTE' : 'TUNE';
+    lcd.classList.toggle('ok', !!t && Math.abs(t.cents) < IN_TUNE);
+  }
   $('tNote').textContent = t ? t.name : '–';
   const ct = t ? Math.round(t.cents) || 0 : 0;
   $('tCents').textContent = t ? `${ct > 0 ? '+' : ''}${ct} ct` : '';
@@ -172,10 +189,16 @@ function draw() {
 
 function setCaptureButtons() { $('lExCap').disabled = $('lMineCap').disabled = !stream; }
 
+// Opens the panel; startNow also starts listening (from the board's tuner display).
+export function openListen(startNow) {
+  $('listen').showModal(); listDevices(); draw(); updateClean();
+  if (startNow && !stream) start();
+}
+
 export function initListen(appHooks) {
   hooks = appHooks;
   if (!navigator.mediaDevices?.getUserMedia) { $('listenBtn').hidden = true; return; }
-  $('listenBtn').onclick = $('hvu').onclick = () => { $('listen').showModal(); listDevices(); draw(); updateClean(); };
+  $('listenBtn').onclick = $('hvu').onclick = () => openListen(false);
   $('lClose').onclick = () => $('listen').close();
   $('listen').addEventListener('close', updateClean);   // also on Escape
   $('tClean').checked = localStorage.getItem('dnafx-tune-clean') !== '0';

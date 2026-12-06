@@ -3,7 +3,7 @@ import { VID, PID, CMD, REPLY, MODULES, MODULE_WORDS, frame, words, readWords, t
 import { renderBoard, renderPedal, basedOn } from './board.js';
 import { initAssistant, library } from './ai.js';
 import { initFavorites } from './favorites.js';
-import { initListen } from './listen.js';
+import { initListen, openListen } from './listen.js';
 import { buildDefs, rawRange, display, emptyState, phbToState, stateToPhb } from './model.js';
 
 const $ = (id) => document.getElementById(id);
@@ -377,6 +377,7 @@ function drawBoard() {
     sys,
     onSys: (k, v) => { sys[k] = v; send(k === 'input' ? CMD.INPUT_LEVEL : CMD.OTG_LEVEL, [v, 0]); },
     onExp: () => { selected = 'exp'; drawPedal(); $('pedal').showModal(); },
+    onListen: () => openListen(true),
   });
 }
 
@@ -493,6 +494,6 @@ initFavorites($('favs'), {
   load: (sound) => { state = sound; render(); sendAll(); status(`favorite "${sound.name}" loaded`, 'ok'); },
   download: downloadJson, status,
 });
-initListen({ connected: () => !!device, getState: () => state, sendModule, isUnsaved: () => unsaved, setUnsaved });
+initListen({ connected: () => !!device, getState: () => state, sendModule, isUnsaved: () => unsaved, setUnsaved, otgLevel: () => sys.otg });
 render();
 renderList();

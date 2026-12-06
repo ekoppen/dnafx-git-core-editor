@@ -61,6 +61,9 @@
   .row > svg { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
   .port { width:76px; height:296px; flex-shrink:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:10px; font-size:11px; letter-spacing:.12em; color:var(--dim); }
   .port .plate { width:72px; padding:8px 4px 6px; border-radius:8px; background:linear-gradient(#3a3e44, #24272b); box-shadow:inset 0 1px 0 rgba(255,255,255,.15), 0 4px 8px rgba(0,0,0,.4); display:flex; flex-direction:column; align-items:center; gap:2px; color:#d9dce0; }
+  .port.usb .plate { gap:6px; padding-top:10px; } .port.usb .plate b { font-size:8px; letter-spacing:.12em; color:#ddd; }
+  .lcd { width:60px; height:32px; padding:0; border-radius:4px; border:1px solid #000; background:#0b1a10; color:#5cc27a; font:600 15px ui-monospace, monospace; letter-spacing:.04em; box-shadow:inset 0 0 8px rgba(0,0,0,.8); cursor:pointer; }
+  .lcd.mute { color:var(--err); background:#1d0c0c; } .lcd.ok { color:#9dffb4; text-shadow:0 0 6px #5cc27a; } .lcd:hover { border-color:var(--on); }
   .port .plate .knob { font-size:9px; } .port .plate small { font-size:8px; letter-spacing:0; opacity:.6; }
   .expp { width:112px; height:296px; flex-shrink:0; padding:0; border:0; background:none; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:0; color:#d9dce0; }
   .expp .treadle { width:92px; height:196px; border-radius:16px 16px 6px 6px; transform:perspective(320px) rotateX(16deg); transform-origin:bottom;
@@ -263,7 +266,7 @@
   <div class="dhead"><h2 id="lTitle">Listen</h2><button id="lClose" aria-label="Close">✕</button></div>
   <div class="lrow"><select id="lIn" aria-label="Audio input"></select><button id="lStart">Start</button></div>
   <div class="lrow"><span class="vu big"><i></i></span><output id="lDb">–∞ dB</output></div>
-  <p class="hint" id="lMsg">Pick the pedal as input to see its level (USB audio). For an example from YouTube or a song, route it to a virtual input such as BlackHole, or open an audio file.</p>
+  <p class="hint" id="lMsg">Pick the pedal as input to hear its USB audio: that is the signal of USB AUDIO at the end of the board (its LEVEL must be above 0). For an example from YouTube or a song, route it to a virtual input such as BlackHole, or open an audio file.</p>
   <h3>Tuner</h3>
   <div class="lrow"><select id="tTuning" aria-label="Tuning"></select><span id="tStrings" class="tstrings"></span></div>
   <label class="hint"><input id="tClean" type="checkbox"> Effects off while tuning (switched back on when you close this panel)</label>
