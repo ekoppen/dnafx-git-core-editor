@@ -81,6 +81,24 @@ export class Spectrum {
 const RANGES = [[50, 250, 'bass (50-250 Hz)'], [250, 800, 'low mids (250-800 Hz)'], [800, 2000, 'mids (0.8-2 kHz)'],
   [2000, 5000, 'upper mids / presence (2-5 kHz)'], [5000, 10100, 'treble (5-10 kHz)']];
 
+// Tone balance per broad range in dB (relative to the 200 Hz - 5 kHz average).
+export function profile(spec) {
+  const b = spec.bands();
+  return RANGES.map(([lo, hi, name]) => {
+    const idx = BANDS.flatMap((f, i) => (f >= lo && f < hi ? [i] : []));
+    return { name, db: idx.reduce((sum, i) => sum + b[i], 0) / idx.length };
+  });
+}
+
+// Text for the sound assistant when only the example is measured: build a sound from scratch.
+export function describeExample(example, name) {
+  const tone = profile(example).map((d) => `${d.name} ${d.db >= 0 ? '+' : ''}${Math.round(d.db) || 0} dB`).join(', ');
+  return `Make a sound like this example${name ? ` (${name})` : ''}. I measured its tone balance, in dB relative to its ` +
+    `200 Hz-5 kHz average: ${tone}. Crest factor (peak to average) ${example.crestDb.toFixed(0)} dB; lower means more ` +
+    `distortion or compression (roughly: a clean picked guitar 12 dB or more, heavy distortion under 9 dB). ` +
+    `A full mix (bass, drums) adds low end and lowers the crest factor. Build a complete sound for my pedal that gets close.`;
+}
+
 // Differences example - mine per broad range, in dB.
 export function compare(example, mine) {
   const a = example.bands(), b = mine.bands();

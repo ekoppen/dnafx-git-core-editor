@@ -83,6 +83,7 @@ a bar offers to reload.
 - **Listen panel** (waveform icon top right): an input level meter, also shown small in the header while it
   runs, and **tone match**: measure an example (an audio file, or any input such as BlackHole playing a YouTube
   video) and your own sound, see both tone curves, and let the assistant move your sound towards the example.
+  With only the example measured, the assistant builds a sound from scratch (the file name, often a song, helps).
   Works best with an isolated guitar recording; it compares tone balance and compression, not the exact amp
 - **Tuner** in the listen panel, with alternate tunings (drop D/C/B, E♭/D/C standard, DADGAD, open D/E/G/C)
   or chromatic; it listens to the chosen input. While the panel is open all effects are switched off for a clean

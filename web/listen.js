@@ -1,5 +1,5 @@
 // Listen panel: input level meter (also in the header) and tone match against an example sound.
-import { N, BANDS, Spectrum, levels, toDb, compare, describe } from './spectrum.js';
+import { N, BANDS, Spectrum, levels, toDb, compare, describe, describeExample } from './spectrum.js';
 import { TUNINGS, detectPitch, target, noteName } from './tuner.js';
 
 const $ = (id) => document.getElementById(id);
@@ -10,7 +10,7 @@ const buf = new Float32Array(N);
 const sound = { example: null, mine: null };
 const TUNE_MS = 60, IN_TUNE = 5;   // cents
 let nextTune = 0, lastPitch = 0, recent = [];
-let lastLoud = 0, silentHint = false;
+let lastLoud = 0, silentHint = false, exampleName = '';
 let hooks = null, cleanSaved = null;   // hooks from app.js; module on/off states while effects are off for tuning
 
 async function listDevices() {
@@ -152,6 +152,7 @@ function done(kind, spec, source) {
   const info = $(kind === 'example' ? 'lExInfo' : 'lMineInfo');
   if (!spec.frames) { info.textContent = 'Nothing heard: play while it listens.'; updateClean(); return; }
   sound[kind] = spec;
+  if (kind === 'example') exampleName = source.startsWith('from ') && source !== 'from the input' ? source.slice(5) : '';
   updateClean();
   info.textContent = `measured ${source}`;
   draw();
@@ -181,10 +182,11 @@ function draw() {
     g.stroke(); g.lineWidth = 1;
   }
   const both = sound.example && sound.mine;
-  $('lAsk').disabled = !both;
+  $('lAsk').disabled = !sound.example;
+  $('lAsk').textContent = both ? 'Ask the assistant to match' : 'Ask the assistant for this sound';
   $('lDiff').textContent = both
     ? compare(sound.example, sound.mine).map((d) => { const r = Math.round(d.db) || 0; return `${d.name}: ${r > 0 ? '+' : ''}${r} dB`; }).join(' · ') + '  (example compared with yours)'
-    : sound.example ? 'Next: play on the pedal and press Listen 6 s at Your sound (the input switches to the pedal).'
+    : sound.example ? 'Ask the assistant for a sound like this (add the song or artist to the message if you know it), or measure your sound first to compare.'
     : sound.mine ? 'Next: measure an example (open an audio file, or listen to an input such as BlackHole).'
     : 'Measure an example and your own sound to compare them.';
   $('lDiff').classList.toggle('next', !both && !!(sound.example || sound.mine));
@@ -219,7 +221,7 @@ export function initListen(appHooks) {
   $('lAsk').onclick = () => {
     $('listen').close();
     document.body.classList.remove('nochat'); localStorage.setItem('nochat', '');
-    $('aiText').value = describe(sound.example, sound.mine);
+    $('aiText').value = sound.mine ? describe(sound.example, sound.mine) : describeExample(sound.example, exampleName);
     $('aiText').focus();
   };
   $('tTuning').replaceChildren(...Object.keys(TUNINGS).map((t) => new Option(t, t)));

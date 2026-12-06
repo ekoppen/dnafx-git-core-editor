@@ -122,3 +122,6 @@ const dropD = target(73.42 * 2 ** (10 / 1200), 'Drop D');                    // 
 assert.equal(dropD.name, 'D2'); assert.equal(dropD.string, 0); assert.ok(Math.abs(dropD.cents - 10) < 0.5);
 assert.equal(target(440, 'Chromatic').name, 'A4');
 console.log('tuner ok');
+import { describeExample } from '../web/spectrum.js';
+assert.match(describeExample(bright, 'Little Wing.mp3'), /^Make a sound like this example \(Little Wing\.mp3\)\. .*treble \(5-10 kHz\) \+\d+ dB/);
+console.log('example ok');
