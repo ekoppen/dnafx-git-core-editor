@@ -17,9 +17,9 @@
 
 ![The editor: amp on top, the effect chain as a pedalboard, the sound assistant on the right](docs/board.jpg)
 
-| **A real pedalboard** | **Describe a sound** | **Safe by design** |
-|---|---|---|
-| All 9 modules as stompboxes. Drag a knob, hit a footswitch, and the pedal follows instantly — and the other way round. | "Warm blues like SRV", then "more reverb". Claude builds it from the pedal's own types, with your own API key. | Factory presets P001–P150 are never written. Back up all 200 presets to one file and restore any time. |
+| **A real pedalboard** | **Describe a sound** | **Tune & match** | **Safe by design** |
+|---|---|---|---|
+| All 9 modules as stompboxes. Drag a knob, hit a footswitch, and the pedal follows instantly — and the other way round. | "Warm blues like SRV", then "more reverb". Claude builds it from the pedal's own types, with your own API key. | A tuner with alternate tunings and a level meter on the pedal's USB audio. Measure an example song and let Claude get your sound close. | Factory presets P001–P150 are never written. Back up all 200 presets to one file and restore any time. |
 
 ## Get started in 3 steps
 
@@ -29,9 +29,9 @@
 
 Then make a backup first: the archive icon above the preset list saves all 200 presets to one file.
 
-| A pedal, opened large | First visit |
-|---|---|
-| ![A delay pedal opened large with all its knobs](docs/pedal.jpg) | ![The welcome screen with three steps](docs/welcome.jpg) |
+| Tuner and tone match | A pedal, opened large | First visit |
+|---|---|---|
+| ![The listen panel: level meter, tuner and the tone curves of an example and your sound](docs/listen.jpg) | ![A delay pedal opened large with all its knobs](docs/pedal.jpg) | ![The welcome screen with three steps](docs/welcome.jpg) |
 
 > Independent project, **not an official product** of Harley Benton or Thomann. Use at your own risk and
 > make a backup first. Brand and amp names belong to their owners and are only used for comparison
