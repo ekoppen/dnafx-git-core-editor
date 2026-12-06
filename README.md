@@ -17,9 +17,9 @@
 
 ![The editor: amp on top, the effect chain as a pedalboard, the sound assistant on the right](docs/board.jpg)
 
-| **A real pedalboard** | **Describe a sound** | **Tune & match** | **Safe by design** |
+| **A real pedalboard** | **Describe a sound** | **Tuner** | **Safe by design** |
 |---|---|---|---|
-| All 9 modules as stompboxes. Drag a knob, hit a footswitch, and the pedal follows instantly — and the other way round. | "Warm blues like SRV", then "more reverb". Claude builds it from the pedal's own types, with your own API key. | A tuner with alternate tunings and a level meter on the pedal's USB audio. Measure an example song and let Claude get your sound close. | Factory presets P001–P150 are never written. Back up all 200 presets to one file and restore any time. |
+| All 9 modules as stompboxes. Drag a knob, hit a footswitch, and the pedal follows instantly — and the other way round. | "Warm blues like SRV", then "more reverb". Claude builds it from the pedal's own types, with your own API key. | Tune on the pedal's USB audio, with alternate tunings. The effects switch off while you tune and come back after. | Factory presets P001–P150 are never written. Back up all 200 presets to one file and restore any time. |
 
 ## Get started in 3 steps
 
@@ -29,9 +29,9 @@
 
 Then make a backup first: the archive icon above the preset list saves all 200 presets to one file.
 
-| Tuner and tone match | A pedal, opened large | First visit |
-|---|---|---|
-| ![The listen panel: level meter, tuner and the tone curves of an example and your sound](docs/listen.jpg) | ![A delay pedal opened large with all its knobs](docs/pedal.jpg) | ![The welcome screen with three steps](docs/welcome.jpg) |
+| A pedal, opened large | First visit |
+|---|---|
+| ![A delay pedal opened large with all its knobs](docs/pedal.jpg) | ![The welcome screen with three steps](docs/welcome.jpg) |
 
 > Independent project, **not an official product** of Harley Benton or Thomann. Use at your own risk and
 > make a backup first. Brand and amp names belong to their owners and are only used for comparison
@@ -80,14 +80,10 @@ a bar offers to reload.
 - Right-click a user preset: save the current sound there or clear it;
   right-click a factory preset: copy it to the chosen target (next to the save button) as a starting point
 - Keyboard: Tab to a knob (orange outline), then use the arrow keys
-- **Listen panel** (waveform icon top right): an input level meter, also shown small in the header while it
-  runs, and **tone match**: measure an example (an audio file, or any input such as BlackHole playing a YouTube
-  video) and your own sound, see both tone curves, and let the assistant move your sound towards the example.
-  With only the example measured, the assistant builds a sound from scratch (the file name, often a song, helps).
-  Works best with an isolated guitar recording; it compares tone balance and compression, not the exact amp
-- **Tuner** in the listen panel, with alternate tunings (drop D/C/B, E♭/D/C standard, DADGAD, open D/E/G/C)
-  or chromatic; it listens to the chosen input. While the panel is open all effects are switched off for a clean
-  signal, and switched back exactly as they were when you close it (nothing is saved; can be turned off)
+- **Tuner** (waveform icon top right, or click the display on USB AUDIO): alternate tunings (drop D/C/B,
+  E♭/D/C standard, DADGAD, open D/E/G/C) or chromatic, with an input level meter that also shows small in the
+  header while it runs. It listens to the pedal's USB audio. While the tuner is open all effects are switched off
+  for a clean signal, and switched back exactly as they were when you close it (nothing is saved; can be turned off)
 - Installable as a desktop app
 
 **Factory presets P001–P150 are never overwritten.** Saving only works in P151–P200, and restoring a
@@ -162,14 +158,9 @@ of the presets on your pedal. Nothing else, and nothing is sent until you ask so
 In this browser too. Use the download icon in the favorites bar to save them to a file and the folder icon
 to load them elsewhere.
 
-**How does tone match work? Does Claude listen?**
-No, Claude can't hear audio. The editor measures both sounds in your browser (tone balance in 1/3-octave bands
-and how compressed or distorted they are) and sends only those numbers, as text you can read before pressing Send.
-The audio never leaves your computer.
-
 **The tuner or level meter hears nothing from the pedal.**
 Check LEVEL on the USB AUDIO unit at the end of the board: at 0 the pedal sends no USB audio (the display shows
-MUTE). Also pick the pedal as input in the listen panel, and allow microphone access when Chrome asks.
+MUTE). Also pick the pedal as input in the tuner, and allow microphone access when Chrome asks.
 
 **Is the drum machine supported?** No, deliberately not.
 
@@ -194,9 +185,8 @@ opening/saving `tests/JEM 800 OD.phb`, and how Claude's answers are checked.
 | `web/board.js` | Pedalboard view (amp, stompboxes, cables) |
 | `web/favorites.js` | Favorite sounds (localStorage) |
 | `web/ai.js` | Making sounds with Claude (description → preset) |
-| `web/listen.js` | Listen panel: level meter and tone match |
+| `web/listen.js` | Tuner panel: input, level meter, effects off while tuning |
 | `web/tuner.js` | Tuner: pitch detection and tunings |
-| `web/spectrum.js` | Tone analysis (spectrum in 1/3-octave bands, comparison) |
 | `web/types.json` | All effect types with their knobs and ranges |
 | `tests/` | Tests (Node, no extra packages) |
 

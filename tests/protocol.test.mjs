@@ -91,24 +91,6 @@ assert.match(lib.factory, /^P001 FAB: .*DELAY/);                    // factory l
 assert.ok(!lib.user.includes('EMPTY') && lib.user.startsWith('P161 MINE'));
 console.log('ai ok');
 
-// Tone analysis: a 1 kHz tone peaks in the 1 kHz band; silence is skipped; a brighter signal shows "more treble".
-import { N, BANDS, Spectrum, compare, describe } from '../web/spectrum.js';
-const tone = (hz, amp = 0.5, rate = 48000) => Float32Array.from({ length: N }, (_, i) => amp * Math.sin((2 * Math.PI * hz * i) / rate));
-const s1 = new Spectrum(48000);
-assert.equal(s1.add(new Float32Array(N)), false);
-s1.add(tone(1000));
-const b1 = s1.bands();
-assert.equal(BANDS[b1.indexOf(Math.max(...b1))].toFixed(0), '1008');   // band centre nearest 1 kHz
-assert.ok(Math.abs(s1.crestDb - 3) < 0.2);                              // sine: peak/RMS = 3 dB
-const mix = (...xs) => xs[0].map((_, i) => xs.reduce((a, x) => a + x[i], 0));
-const dull = new Spectrum(48000), bright = new Spectrum(48000);
-dull.add(mix(tone(150, 0.3), tone(1000, 0.3)));
-bright.add(mix(tone(150, 0.3), tone(1000, 0.3), tone(7000, 0.3)));
-const treble = compare(bright, dull).find((d) => d.name.startsWith('treble'));
-assert.ok(treble.db > 20);
-assert.match(describe(bright, dull), /more treble/);
-console.log('spectrum ok');
-
 // Tuner: low E sine, a 110 Hz sawtooth (rich in harmonics) is not mistaken for 220, drop D maps to the D string.
 import { detectPitch, target, noteName } from '../web/tuner.js';
 const wave = (hz, fn, len = 4096, rate = 48000) => Float32Array.from({ length: len }, (_, i) => 0.4 * fn(((hz * i) / rate) % 1));
@@ -122,6 +104,3 @@ const dropD = target(73.42 * 2 ** (10 / 1200), 'Drop D');                    // 
 assert.equal(dropD.name, 'D2'); assert.equal(dropD.string, 0); assert.ok(Math.abs(dropD.cents - 10) < 0.5);
 assert.equal(target(440, 'Chromatic').name, 'A4');
 console.log('tuner ok');
-import { describeExample } from '../web/spectrum.js';
-assert.match(describeExample(bright, 'Little Wing.mp3'), /^Make a sound like this example \(Little Wing\.mp3\)\. .*treble \(5-10 kHz\) \+\d+ dB/);
-console.log('example ok');
