@@ -90,3 +90,21 @@ const lib = library(new Map([[1, { ...ai, preset: 1, name: 'FAB' }], [160, { ...
 assert.match(lib.factory, /^P001 FAB: .*DELAY/);                    // factory line lists active modules
 assert.ok(!lib.user.includes('EMPTY') && lib.user.startsWith('P161 MINE'));
 console.log('ai ok');
+
+// Tone analysis: a 1 kHz tone peaks in the 1 kHz band; silence is skipped; a brighter signal shows "more treble".
+import { N, BANDS, Spectrum, compare, describe } from '../web/spectrum.js';
+const tone = (hz, amp = 0.5, rate = 48000) => Float32Array.from({ length: N }, (_, i) => amp * Math.sin((2 * Math.PI * hz * i) / rate));
+const s1 = new Spectrum(48000);
+assert.equal(s1.add(new Float32Array(N)), false);
+s1.add(tone(1000));
+const b1 = s1.bands();
+assert.equal(BANDS[b1.indexOf(Math.max(...b1))].toFixed(0), '1008');   // band centre nearest 1 kHz
+assert.ok(Math.abs(s1.crestDb - 3) < 0.2);                              // sine: peak/RMS = 3 dB
+const mix = (...xs) => xs[0].map((_, i) => xs.reduce((a, x) => a + x[i], 0));
+const dull = new Spectrum(48000), bright = new Spectrum(48000);
+dull.add(mix(tone(150, 0.3), tone(1000, 0.3)));
+bright.add(mix(tone(150, 0.3), tone(1000, 0.3), tone(7000, 0.3)));
+const treble = compare(bright, dull).find((d) => d.name.startsWith('treble'));
+assert.ok(treble.db > 20);
+assert.match(describe(bright, dull), /more treble/);
+console.log('spectrum ok');

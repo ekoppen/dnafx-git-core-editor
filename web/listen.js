@@ -1,0 +1,143 @@
+// Listen panel: input level meter (also in the header) and tone match against an example sound.
+import { N, BANDS, Spectrum, levels, toDb, compare, describe } from './spectrum.js';
+
+const $ = (id) => document.getElementById(id);
+const CAPTURE_MS = 6000, FRAME_MS = 120, FLOOR_DB = -60;
+const PEDAL_NAME = /dnafx|git core|mooer|harley/i;
+let ctx, stream, analyser, raf = 0, clipUntil = 0, capture = null;
+const buf = new Float32Array(N);
+const sound = { example: null, mine: null };
+
+async function listDevices() {
+  const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+  const sel = $('lIn'), keep = sel.value;
+  sel.replaceChildren(...inputs.map((d, i) => new Option(d.label || `Input ${i + 1}`, d.deviceId)));
+  const pedal = inputs.find((d) => PEDAL_NAME.test(d.label));
+  sel.value = inputs.some((d) => d.deviceId === keep) ? keep : pedal?.deviceId ?? stream?.getAudioTracks()[0]?.getSettings().deviceId ?? '';
+}
+
+async function start() {
+  stop();
+  const id = $('lIn').value;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: {
+      deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) { $('lMsg').textContent = `No access to the input: ${e.message}`; return; }
+  ctx ??= new AudioContext();
+  await ctx.resume();
+  analyser = ctx.createAnalyser();
+  analyser.fftSize = N;
+  ctx.createMediaStreamSource(stream).connect(analyser);
+  const current = stream.getAudioTracks()[0].getSettings().deviceId;
+  await listDevices();                 // labels are only known after permission
+  const pedal = [...$('lIn').options].find((o) => PEDAL_NAME.test(o.text));
+  if (!id && pedal && pedal.value !== current) { $('lIn').value = pedal.value; return start(); }   // prefer the pedal
+  $('lMsg').textContent = '';
+  $('lStart').textContent = 'Stop';
+  $('hvu').hidden = false;
+  setCaptureButtons();
+  tick();
+}
+
+function stop() {
+  cancelAnimationFrame(raf);
+  stream?.getTracks().forEach((t) => t.stop());
+  stream = null; analyser = null; capture = null;
+  $('lStart').textContent = 'Start';
+  $('hvu').hidden = true;
+  showLevel(FLOOR_DB, false);
+  setCaptureButtons();
+}
+
+function showLevel(db, clip) {
+  const pct = Math.max(0, Math.min(100, ((db - FLOOR_DB) / -FLOOR_DB) * 100));
+  for (const vu of document.querySelectorAll('.vu')) {
+    vu.querySelector('i').style.width = `${100 - pct}%`;
+    vu.classList.toggle('clip', clip);
+  }
+  $('lDb').textContent = db <= FLOOR_DB ? '–∞ dB' : `${db.toFixed(0)} dB`;
+}
+
+let shown = FLOOR_DB;
+function tick() {
+  analyser.getFloatTimeDomainData(buf);
+  const { peak } = levels(buf.subarray(N - 2048));        // the last ~40 ms, so the meter reacts quickly
+  if (peak >= 0.99) clipUntil = performance.now() + 1500;
+  shown = Math.max(toDb(peak), shown - 1.2);                // fall back slowly, like a studio meter
+  showLevel(shown, performance.now() < clipUntil);
+  if (capture && performance.now() >= capture.next) {
+    capture.next += FRAME_MS;
+    capture.spec.add(buf);
+    const left = capture.end - performance.now();
+    $(capture.kind === 'example' ? 'lExInfo' : 'lMineInfo').textContent = left > 0 ? `listening… ${Math.ceil(left / 1000)} s` : '';
+    if (left <= 0) done(capture.kind, capture.spec, 'from the input');
+  }
+  raf = requestAnimationFrame(tick);
+}
+
+function startCapture(kind) {
+  const now = performance.now();
+  capture = { kind, spec: new Spectrum(ctx.sampleRate), next: now, end: now + CAPTURE_MS };
+}
+
+function done(kind, spec, source) {
+  if (kind === capture?.kind) capture = null;
+  const info = $(kind === 'example' ? 'lExInfo' : 'lMineInfo');
+  if (!spec.frames) { info.textContent = 'Nothing heard: play while it listens.'; return; }
+  sound[kind] = spec;
+  info.textContent = `measured ${source}`;
+  draw();
+}
+
+async function openExample(file) {
+  $('lExInfo').textContent = 'analysing…';
+  try {
+    ctx ??= new AudioContext();
+    const audio = await ctx.decodeAudioData(await file.arrayBuffer());
+    done('example', Spectrum.fromBuffer(audio), `from ${file.name}`);
+  } catch { $('lExInfo').textContent = 'Could not read this audio file.'; }
+}
+
+function draw() {
+  const cv = $('lGraph'), g = cv.getContext('2d'), W = cv.width, H = cv.height, RANGE = 18;
+  const x = (f) => (Math.log(f / BANDS[0]) / Math.log(BANDS.at(-1) / BANDS[0])) * (W - 40) + 30;
+  const y = (db) => H / 2 - (db / RANGE) * (H / 2 - 10);
+  g.clearRect(0, 0, W, H);
+  g.font = '11px system-ui'; g.fillStyle = '#8a919c'; g.strokeStyle = '#2e333b';
+  for (const [f, t] of [[100, '100'], [1000, '1k'], [10000, '10k']]) { g.beginPath(); g.moveTo(x(f), 0); g.lineTo(x(f), H); g.stroke(); g.fillText(t, x(f) + 3, H - 4); }
+  for (const db of [-12, 0, 12]) { g.beginPath(); g.moveTo(30, y(db)); g.lineTo(W, y(db)); g.stroke(); g.fillText(`${db > 0 ? '+' : ''}${db}`, 2, y(db) + 4); }
+  for (const [kind, color, width] of [['mine', '#f2a93b', 3], ['example', '#e6e6e6', 1.5]]) {   // example on top, thinner
+    if (!sound[kind]) continue;
+    g.strokeStyle = color; g.lineWidth = width; g.beginPath();
+    sound[kind].bands().forEach((db, i) => g[i ? 'lineTo' : 'moveTo'](x(BANDS[i]), y(Math.max(-RANGE, Math.min(RANGE, db)))));
+    g.stroke(); g.lineWidth = 1;
+  }
+  const both = sound.example && sound.mine;
+  $('lAsk').disabled = !both;
+  $('lDiff').textContent = both
+    ? compare(sound.example, sound.mine).map((d) => { const r = Math.round(d.db) || 0; return `${d.name}: ${r > 0 ? '+' : ''}${r} dB`; }).join(' · ') + '  (example compared with yours)'
+    : 'Measure an example and your own sound to compare them.';
+}
+
+function setCaptureButtons() { $('lExCap').disabled = $('lMineCap').disabled = !stream; }
+
+export function initListen() {
+  if (!navigator.mediaDevices?.getUserMedia) { $('listenBtn').hidden = true; return; }
+  $('listenBtn').onclick = $('hvu').onclick = () => { $('listen').showModal(); listDevices(); draw(); };
+  $('lClose').onclick = () => $('listen').close();
+  $('lStart').onclick = () => (stream ? stop() : start());
+  $('lIn').onchange = () => stream && start();
+  $('lExFile').onclick = () => $('lExPick').click();
+  $('lExPick').onchange = (e) => { if (e.target.files[0]) openExample(e.target.files[0]); e.target.value = ''; };
+  $('lExCap').onclick = () => startCapture('example');
+  $('lMineCap').onclick = () => startCapture('mine');
+  $('lAsk').onclick = () => {
+    $('listen').close();
+    document.body.classList.remove('nochat'); localStorage.setItem('nochat', '');
+    $('aiText').value = describe(sound.example, sound.mine);
+    $('aiText').focus();
+  };
+  setCaptureButtons();
+}
+
+initListen();

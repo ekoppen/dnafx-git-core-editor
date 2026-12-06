@@ -43,7 +43,7 @@ Tested on a real DNAfx GiT Core: connecting, reading the current preset and all 
 changing modules, types and knobs, the input level, and saving to a user preset.
 
 Not yet tested on a real pedal: **Revert**, copying a factory preset, clearing and restoring user presets,
-the **OTG output level** and the **expression pedal** settings. They use commands taken from the official
+the **OTG output level**, the **expression pedal** settings, and the **listen panel** with the pedal as audio input. They use commands taken from the official
 editor and are expected to work. Tried them? Please open an issue with what happened.
 
 The editor shows its version at the bottom of the page. When a newer version is published while it is open,
@@ -78,6 +78,10 @@ a bar offers to reload.
 - Right-click a user preset: save the current sound there or clear it;
   right-click a factory preset: copy it to the chosen target (next to the save button) as a starting point
 - Keyboard: Tab to a knob (orange outline), then use the arrow keys
+- **Listen panel** (waveform icon top right): an input level meter, also shown small in the header while it
+  runs, and **tone match**: measure an example (an audio file, or any input such as BlackHole playing a YouTube
+  video) and your own sound, see both tone curves, and let the assistant move your sound towards the example.
+  Works best with an isolated guitar recording; it compares tone balance and compression, not the exact amp
 - Installable as a desktop app
 
 **Factory presets P001–P150 are never overwritten.** Saving only works in P151–P200, and restoring a
@@ -152,6 +156,11 @@ of the presets on your pedal. Nothing else, and nothing is sent until you ask so
 In this browser too. Use the download icon in the favorites bar to save them to a file and the folder icon
 to load them elsewhere.
 
+**How does tone match work? Does Claude listen?**
+No, Claude can't hear audio. The editor measures both sounds in your browser (tone balance in 1/3-octave bands
+and how compressed or distorted they are) and sends only those numbers, as text you can read before pressing Send.
+The audio never leaves your computer.
+
 **Is the drum machine supported?** No, deliberately not.
 
 **Is this made by Harley Benton?** No, it's an independent project. Bugs and ideas: open an issue.
@@ -175,6 +184,8 @@ opening/saving `tests/JEM 800 OD.phb`, and how Claude's answers are checked.
 | `web/board.js` | Pedalboard view (amp, stompboxes, cables) |
 | `web/favorites.js` | Favorite sounds (localStorage) |
 | `web/ai.js` | Making sounds with Claude (description → preset) |
+| `web/listen.js` | Listen panel: level meter and tone match |
+| `web/spectrum.js` | Tone analysis (spectrum in 1/3-octave bands, comparison) |
 | `web/types.json` | All effect types with their knobs and ranges |
 | `tests/` | Tests (Node, no extra packages) |
 
