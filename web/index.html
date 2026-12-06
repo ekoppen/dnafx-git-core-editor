@@ -266,8 +266,9 @@
   <p class="hint" id="lMsg">Pick the pedal as input to see its level (USB audio). For an example from YouTube or a song, route it to a virtual input such as BlackHole, or open an audio file.</p>
   <h3>Tuner</h3>
   <div class="lrow"><select id="tTuning" aria-label="Tuning"></select><span id="tStrings" class="tstrings"></span></div>
+  <label class="hint"><input id="tClean" type="checkbox"> Effects off while tuning (switched back on when you close this panel)</label>
   <div id="tuner"><b id="tNote">–</b><div class="tscale"><i id="tNeedle" hidden></i></div><output id="tCents"></output></div>
-  <p class="hint">Tunes on the input above. With the pedal as input, use a clean preset: distortion, delay and reverb make the pitch harder to read.</p>
+  <p class="hint">Tunes on the input above. With the pedal as input, a clean signal reads best.</p>
   <h3>Tone match</h3>
   <div class="lrow"><b class="lkey ex">Example</b><button id="lExFile">Open audio file</button><button id="lExCap">Listen 6 s</button><span id="lExInfo" class="hint"></span>
     <input id="lExPick" type="file" accept="audio/*" hidden></div>
@@ -295,7 +296,6 @@
 </dialog>
 <script type="module" src="welcome.js"></script>
 <script type="module" src="version.js"></script>
-<script type="module" src="listen.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

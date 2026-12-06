@@ -3,6 +3,7 @@ import { VID, PID, CMD, REPLY, MODULES, MODULE_WORDS, frame, words, readWords, t
 import { renderBoard, renderPedal, basedOn } from './board.js';
 import { initAssistant, library } from './ai.js';
 import { initFavorites } from './favorites.js';
+import { initListen } from './listen.js';
 import { buildDefs, rawRange, display, emptyState, phbToState, stateToPhb } from './model.js';
 
 const $ = (id) => document.getElementById(id);
@@ -492,5 +493,6 @@ initFavorites($('favs'), {
   load: (sound) => { state = sound; render(); sendAll(); status(`favorite "${sound.name}" loaded`, 'ok'); },
   download: downloadJson, status,
 });
+initListen({ connected: () => !!device, getState: () => state, sendModule, isUnsaved: () => unsaved, setUnsaved });
 render();
 renderList();

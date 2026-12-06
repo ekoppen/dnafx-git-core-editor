@@ -10,6 +10,7 @@ const buf = new Float32Array(N);
 const sound = { example: null, mine: null };
 const TUNE_MS = 60, IN_TUNE = 5;   // cents
 let nextTune = 0, lastPitch = 0, recent = [];
+let hooks = null, cleanSaved = null;   // hooks from app.js; module on/off states while effects are off for tuning
 
 async function listDevices() {
   const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
@@ -39,6 +40,7 @@ async function start() {
   $('lStart').textContent = 'Stop';
   $('hvu').hidden = false;
   setCaptureButtons();
+  updateClean();
   tick();
 }
 
@@ -104,16 +106,36 @@ function showStrings() {
   localStorage.setItem('dnafx-tuning', $('tTuning').value);
 }
 
+// Effects off while tuning: switch every module off, and back to how it was when the panel closes.
+// The unsaved-changes bar is restored too, so tuning leaves no trace.
+function clean(on) {
+  if (!hooks?.connected()) return;
+  const state = hooks.getState();
+  if (on && !cleanSaved) {
+    cleanSaved = { state, on: state.modules.map((m) => m[0]), unsaved: hooks.isUnsaved() };
+    state.modules.forEach((m, i) => { if (m[0]) { m[0] = 0; hooks.sendModule(i); } });
+  } else if (!on && cleanSaved) {
+    if (cleanSaved.state === state) {   // still the same sound (not switched preset on the pedal meanwhile)
+      state.modules.forEach((m, i) => { if (m[0] !== cleanSaved.on[i]) { m[0] = cleanSaved.on[i]; hooks.sendModule(i); } });
+      hooks.setUnsaved(cleanSaved.unsaved);
+    }
+    cleanSaved = null;
+  }
+}
+const updateClean = () => clean($('listen').open && !!stream && $('tClean').checked);
+
 function startCapture(kind) {
   const now = performance.now();
   capture = { kind, spec: new Spectrum(ctx.sampleRate), next: now, end: now + CAPTURE_MS };
+  if (kind === 'mine') clean(false);   // measure your real sound, effects included
 }
 
 function done(kind, spec, source) {
   if (kind === capture?.kind) capture = null;
   const info = $(kind === 'example' ? 'lExInfo' : 'lMineInfo');
-  if (!spec.frames) { info.textContent = 'Nothing heard: play while it listens.'; return; }
+  if (!spec.frames) { info.textContent = 'Nothing heard: play while it listens.'; updateClean(); return; }
   sound[kind] = spec;
+  updateClean();
   info.textContent = `measured ${source}`;
   draw();
 }
@@ -150,11 +172,15 @@ function draw() {
 
 function setCaptureButtons() { $('lExCap').disabled = $('lMineCap').disabled = !stream; }
 
-export function initListen() {
+export function initListen(appHooks) {
+  hooks = appHooks;
   if (!navigator.mediaDevices?.getUserMedia) { $('listenBtn').hidden = true; return; }
-  $('listenBtn').onclick = $('hvu').onclick = () => { $('listen').showModal(); listDevices(); draw(); };
+  $('listenBtn').onclick = $('hvu').onclick = () => { $('listen').showModal(); listDevices(); draw(); updateClean(); };
   $('lClose').onclick = () => $('listen').close();
-  $('lStart').onclick = () => (stream ? stop() : start());
+  $('listen').addEventListener('close', updateClean);   // also on Escape
+  $('tClean').checked = localStorage.getItem('dnafx-tune-clean') !== '0';
+  $('tClean').onchange = () => { localStorage.setItem('dnafx-tune-clean', $('tClean').checked ? '1' : '0'); updateClean(); };
+  $('lStart').onclick = () => { if (stream) { stop(); updateClean(); } else start(); };
   $('lIn').onchange = () => stream && start();
   $('lExFile').onclick = () => $('lExPick').click();
   $('lExPick').onchange = (e) => { if (e.target.files[0]) openExample(e.target.files[0]); e.target.value = ''; };
@@ -173,4 +199,3 @@ export function initListen() {
   setCaptureButtons();
 }
 
-initListen();

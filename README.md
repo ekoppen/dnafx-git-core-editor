@@ -43,7 +43,7 @@ Tested on a real DNAfx GiT Core: connecting, reading the current preset and all 
 changing modules, types and knobs, the input level, and saving to a user preset.
 
 Not yet tested on a real pedal: **Revert**, copying a factory preset, clearing and restoring user presets,
-the **OTG output level**, the **expression pedal** settings, and the **listen panel** with the pedal as audio input. They use commands taken from the official
+the **OTG output level**, the **expression pedal** settings, the **listen panel** with the pedal as audio input, and switching effects off while tuning. They use commands taken from the official
 editor and are expected to work. Tried them? Please open an issue with what happened.
 
 The editor shows its version at the bottom of the page. When a newer version is published while it is open,
@@ -83,7 +83,8 @@ a bar offers to reload.
   video) and your own sound, see both tone curves, and let the assistant move your sound towards the example.
   Works best with an isolated guitar recording; it compares tone balance and compression, not the exact amp
 - **Tuner** in the listen panel, with alternate tunings (drop D/C/B, E♭/D/C standard, DADGAD, open D/E/G/C)
-  or chromatic; it listens to the chosen input
+  or chromatic; it listens to the chosen input. While the panel is open all effects are switched off for a clean
+  signal, and switched back exactly as they were when you close it (nothing is saved; can be turned off)
 - Installable as a desktop app
 
 **Factory presets P001–P150 are never overwritten.** Saving only works in P151–P200, and restoring a
