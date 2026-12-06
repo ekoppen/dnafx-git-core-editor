@@ -130,6 +130,12 @@
   dialog#listen::backdrop { background:rgba(0,0,0,.6); } dialog#listen h3 { margin:1.2rem 0 .5rem; font-size:.95rem; }
   .lrow { display:flex; gap:.5rem; align-items:center; margin:.5rem 0; } #lIn { flex:1; min-width:0; } #lGraph { width:100%; background:#0e0f12; border-radius:8px; margin-top:.5rem; }
   .lkey { width:6.5rem; font-size:.85rem; color:var(--on); } .lkey.ex { color:var(--text); } #lDb { width:4em; text-align:right; font-variant-numeric:tabular-nums; }
+  .tstrings { display:flex; gap:.3rem; } .tstrings span { min-width:1.8em; text-align:center; padding:.15rem .3rem; border:1px solid var(--line); border-radius:6px; font-size:.85rem; color:var(--dim); }
+  .tstrings span.cur { color:var(--bg); background:var(--on); border-color:var(--on); }
+  #tuner { display:flex; align-items:center; gap:1rem; } #tNote { width:3.2em; font-size:1.8rem; text-align:center; } #tCents { width:4em; text-align:right; font-variant-numeric:tabular-nums; }
+  .tscale { position:relative; flex:1; height:28px; border-radius:6px; background:linear-gradient(90deg, transparent calc(50% - 1px), var(--dim) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), #0e0f12; }
+  .tscale i { position:absolute; top:3px; bottom:3px; width:4px; margin-left:-2px; border-radius:2px; background:var(--on); transition:left .08s; }
+  #tuner.ok .tscale i { background:var(--ok); } #tuner.ok #tNote { color:var(--ok); }
   .vu { position:relative; display:inline-block; height:8px; width:110px; border-radius:4px; overflow:hidden; cursor:pointer;
     background:linear-gradient(90deg, var(--ok) 0 80%, var(--on) 80% 95%, var(--err) 95%); }
   .vu i { position:absolute; top:0; right:0; bottom:0; width:100%; background:#0e0f12; }
@@ -258,6 +264,10 @@
   <div class="lrow"><select id="lIn" aria-label="Audio input"></select><button id="lStart">Start</button></div>
   <div class="lrow"><span class="vu big"><i></i></span><output id="lDb">–∞ dB</output></div>
   <p class="hint" id="lMsg">Pick the pedal as input to see its level (USB audio). For an example from YouTube or a song, route it to a virtual input such as BlackHole, or open an audio file.</p>
+  <h3>Tuner</h3>
+  <div class="lrow"><select id="tTuning" aria-label="Tuning"></select><span id="tStrings" class="tstrings"></span></div>
+  <div id="tuner"><b id="tNote">–</b><div class="tscale"><i id="tNeedle" hidden></i></div><output id="tCents"></output></div>
+  <p class="hint">Tunes on the input above. With the pedal as input, use a clean preset: distortion, delay and reverb make the pitch harder to read.</p>
   <h3>Tone match</h3>
   <div class="lrow"><b class="lkey ex">Example</b><button id="lExFile">Open audio file</button><button id="lExCap">Listen 6 s</button><span id="lExInfo" class="hint"></span>
     <input id="lExPick" type="file" accept="audio/*" hidden></div>

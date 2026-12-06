@@ -108,3 +108,17 @@ const treble = compare(bright, dull).find((d) => d.name.startsWith('treble'));
 assert.ok(treble.db > 20);
 assert.match(describe(bright, dull), /more treble/);
 console.log('spectrum ok');
+
+// Tuner: low E sine, a 110 Hz sawtooth (rich in harmonics) is not mistaken for 220, drop D maps to the D string.
+import { detectPitch, target, noteName } from '../web/tuner.js';
+const wave = (hz, fn, len = 4096, rate = 48000) => Float32Array.from({ length: len }, (_, i) => 0.4 * fn(((hz * i) / rate) % 1));
+const e2 = detectPitch(wave(82.41, (p) => Math.sin(2 * Math.PI * p)), 48000);
+assert.ok(Math.abs(e2 - 82.41) < 0.3, `E2 ${e2}`);
+const saw = detectPitch(wave(110, (p) => 2 * p - 1), 48000);
+assert.ok(Math.abs(saw - 110) < 0.5, `saw ${saw}`);
+assert.equal(detectPitch(new Float32Array(4096), 48000), null);
+assert.equal(noteName(40), 'E2');
+const dropD = target(73.42 * 2 ** (10 / 1200), 'Drop D');                    // D2, 10 cents sharp
+assert.equal(dropD.name, 'D2'); assert.equal(dropD.string, 0); assert.ok(Math.abs(dropD.cents - 10) < 0.5);
+assert.equal(target(440, 'Chromatic').name, 'A4');
+console.log('tuner ok');

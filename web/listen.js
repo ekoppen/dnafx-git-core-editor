@@ -1,5 +1,6 @@
 // Listen panel: input level meter (also in the header) and tone match against an example sound.
 import { N, BANDS, Spectrum, levels, toDb, compare, describe } from './spectrum.js';
+import { TUNINGS, detectPitch, target, noteName } from './tuner.js';
 
 const $ = (id) => document.getElementById(id);
 const CAPTURE_MS = 6000, FRAME_MS = 120, FLOOR_DB = -60;
@@ -7,6 +8,8 @@ const PEDAL_NAME = /dnafx|git core|mooer|harley/i;
 let ctx, stream, analyser, raf = 0, clipUntil = 0, capture = null;
 const buf = new Float32Array(N);
 const sound = { example: null, mine: null };
+const TUNE_MS = 60, IN_TUNE = 5;   // cents
+let nextTune = 0, lastPitch = 0, recent = [];
 
 async function listDevices() {
   const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
@@ -65,6 +68,7 @@ function tick() {
   if (peak >= 0.99) clipUntil = performance.now() + 1500;
   shown = Math.max(toDb(peak), shown - 1.2);                // fall back slowly, like a studio meter
   showLevel(shown, performance.now() < clipUntil);
+  if (performance.now() >= nextTune) { nextTune = performance.now() + TUNE_MS; tune(buf.subarray(N - 4096)); }
   if (capture && performance.now() >= capture.next) {
     capture.next += FRAME_MS;
     capture.spec.add(buf);
@@ -73,6 +77,31 @@ function tick() {
     if (left <= 0) done(capture.kind, capture.spec, 'from the input');
   }
   raf = requestAnimationFrame(tick);
+}
+
+function tune(samples) {
+  const hz = detectPitch(samples, ctx.sampleRate);
+  if (hz) { recent = [...recent.slice(-2), hz]; lastPitch = performance.now(); }
+  else if (performance.now() - lastPitch > 600) { recent = []; showTune(null); return; }
+  if (!hz) return;
+  const median = [...recent].sort((a, b) => a - b)[Math.floor(recent.length / 2)];
+  showTune(target(median, $('tTuning').value));
+}
+
+function showTune(t) {
+  $('tNote').textContent = t ? t.name : '–';
+  const ct = t ? Math.round(t.cents) || 0 : 0;
+  $('tCents').textContent = t ? `${ct > 0 ? '+' : ''}${ct} ct` : '';
+  $('tNeedle').style.left = `${50 + Math.max(-50, Math.min(50, t?.cents ?? 0))}%`;
+  $('tNeedle').hidden = !t;
+  $('tuner').classList.toggle('ok', !!t && Math.abs(t.cents) < IN_TUNE);
+  [...$('tStrings').children].forEach((el, i) => el.classList.toggle('cur', t?.string === i));
+}
+
+function showStrings() {
+  const strings = TUNINGS[$('tTuning').value] ?? [];
+  $('tStrings').replaceChildren(...strings.map((m) => Object.assign(document.createElement('span'), { textContent: noteName(m).replace(/\d/, '') })));
+  localStorage.setItem('dnafx-tuning', $('tTuning').value);
 }
 
 function startCapture(kind) {
@@ -137,6 +166,10 @@ export function initListen() {
     $('aiText').value = describe(sound.example, sound.mine);
     $('aiText').focus();
   };
+  $('tTuning').replaceChildren(...Object.keys(TUNINGS).map((t) => new Option(t, t)));
+  $('tTuning').value = TUNINGS[localStorage.getItem('dnafx-tuning')] !== undefined ? localStorage.getItem('dnafx-tuning') : 'Standard E';
+  $('tTuning').onchange = showStrings;
+  showStrings();
   setCaptureButtons();
 }
 

@@ -82,6 +82,8 @@ a bar offers to reload.
   runs, and **tone match**: measure an example (an audio file, or any input such as BlackHole playing a YouTube
   video) and your own sound, see both tone curves, and let the assistant move your sound towards the example.
   Works best with an isolated guitar recording; it compares tone balance and compression, not the exact amp
+- **Tuner** in the listen panel, with alternate tunings (drop D/C/B, E♭/D/C standard, DADGAD, open D/E/G/C)
+  or chromatic; it listens to the chosen input
 - Installable as a desktop app
 
 **Factory presets P001–P150 are never overwritten.** Saving only works in P151–P200, and restoring a
@@ -185,6 +187,7 @@ opening/saving `tests/JEM 800 OD.phb`, and how Claude's answers are checked.
 | `web/favorites.js` | Favorite sounds (localStorage) |
 | `web/ai.js` | Making sounds with Claude (description → preset) |
 | `web/listen.js` | Listen panel: level meter and tone match |
+| `web/tuner.js` | Tuner: pitch detection and tunings |
 | `web/spectrum.js` | Tone analysis (spectrum in 1/3-octave bands, comparison) |
 | `web/types.json` | All effect types with their knobs and ranges |
 | `tests/` | Tests (Node, no extra packages) |
