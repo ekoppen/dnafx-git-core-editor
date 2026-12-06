@@ -139,6 +139,7 @@
   .tscale { position:relative; flex:1; height:28px; border-radius:6px; background:linear-gradient(90deg, transparent calc(50% - 1px), var(--dim) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), #0e0f12; }
   .tscale i { position:absolute; top:3px; bottom:3px; width:4px; margin-left:-2px; border-radius:2px; background:var(--on); transition:left .08s; }
   #tuner.ok .tscale i { background:var(--ok); } #tuner.ok #tNote { color:var(--ok); }
+  #lDiff.next { color:var(--on); }
   .vu { position:relative; display:inline-block; height:8px; width:110px; border-radius:4px; overflow:hidden; cursor:pointer;
     background:linear-gradient(90deg, var(--ok) 0 80%, var(--on) 80% 95%, var(--err) 95%); }
   .vu i { position:absolute; top:0; right:0; bottom:0; width:100%; background:#0e0f12; }
@@ -278,7 +279,7 @@
   <div class="lrow"><b class="lkey">Your sound</b><button id="lMineCap">Listen 6 s</button><span id="lMineInfo" class="hint"></span></div>
   <canvas id="lGraph" width="520" height="200" aria-label="Tone balance of the example (white) and your sound (orange)"></canvas>
   <p id="lDiff" class="hint"></p>
-  <button id="lAsk" disabled title="Puts the comparison in the sound assistant; you press Send">Ask the assistant to match</button>
+  <button id="lAsk" disabled title="Needs both measurements. Puts the comparison in the sound assistant; you press Send">Ask the assistant to match</button>
 </dialog>
 <dialog id="welcome" aria-labelledby="wTitle">
   <div class="wh"><img src="icon.svg" width="56" height="56" alt="">

@@ -184,7 +184,10 @@ function draw() {
   $('lAsk').disabled = !both;
   $('lDiff').textContent = both
     ? compare(sound.example, sound.mine).map((d) => { const r = Math.round(d.db) || 0; return `${d.name}: ${r > 0 ? '+' : ''}${r} dB`; }).join(' · ') + '  (example compared with yours)'
+    : sound.example ? 'Next: play on the pedal and press Listen 6 s at Your sound (the input switches to the pedal).'
+    : sound.mine ? 'Next: measure an example (open an audio file, or listen to an input such as BlackHole).'
     : 'Measure an example and your own sound to compare them.';
+  $('lDiff').classList.toggle('next', !both && !!(sound.example || sound.mine));
 }
 
 function setCaptureButtons() { $('lExCap').disabled = $('lMineCap').disabled = !stream; }
@@ -208,7 +211,11 @@ export function initListen(appHooks) {
   $('lExFile').onclick = () => $('lExPick').click();
   $('lExPick').onchange = (e) => { if (e.target.files[0]) openExample(e.target.files[0]); e.target.value = ''; };
   $('lExCap').onclick = () => startCapture('example');
-  $('lMineCap').onclick = () => startCapture('mine');
+  $('lMineCap').onclick = async () => {   // your sound comes from the pedal: switch to it if it's listed
+    const pedal = [...$('lIn').options].find((o) => PEDAL_NAME.test(o.text));
+    if (pedal && $('lIn').value !== pedal.value) { $('lIn').value = pedal.value; await start(); }
+    if (stream) startCapture('mine');
+  };
   $('lAsk').onclick = () => {
     $('listen').close();
     document.body.classList.remove('nochat'); localStorage.setItem('nochat', '');
