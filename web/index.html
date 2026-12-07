@@ -10,7 +10,7 @@
 <style>
   :root { --bg:#16181c; --panel:#20242a; --line:#2e333b; --text:#e6e6e6; --dim:#8a919c; --on:#f2a93b; --ok:#5cc27a; --err:#e5605a; }
   * { box-sizing: border-box; }
-  body { margin:0; height:100vh; display:flex; flex-direction:column; overflow:hidden; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; overflow:hidden; font:14px/1.4 system-ui, sans-serif; background:var(--bg); color:var(--text); }
   header { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; padding:.75rem 1rem; border-bottom:1px solid var(--line); flex-shrink:0; background:var(--bg); z-index:1; }
   header h1 { font-size:1rem; margin:0 1rem 0 0; letter-spacing:.05em; }
   button, input, select { font:inherit; color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:.35rem .6rem; }
@@ -189,6 +189,21 @@
   #log { height:14em; overflow:auto; background:#0e0f12; border:1px solid var(--line); border-radius:6px; padding:.5rem; font:12px/1.35 ui-monospace, monospace; white-space:pre; color:var(--dim); }
   #update { border-color:var(--on); background:#241c0e; display:flex; align-items:center; gap:.75rem; } #update[hidden] { display:none; }
   .warn { margin:1rem; padding:.75rem; border:1px solid var(--err); border-radius:8px; }
+  /* Phones and tablets in portrait: preset list and assistant slide over the board instead of squeezing it. */
+  .layout { position:relative; }
+  @media (max-width: 900px) {
+    aside, #chat { position:absolute; top:0; bottom:0; z-index:20; background:var(--bg); box-shadow:0 0 24px rgba(0,0,0,.6); }
+    aside { left:0; width:min(17rem, 85vw); }
+    #chat { right:0; width:min(24rem, 100vw); }
+    main { padding:.6rem; }
+  }
+  @media (pointer: coarse) {   /* fingers: bigger targets, no zoom-in on focus, knobs turn by dragging (board.js) */
+    button.icon, #save { min-width:40px; min-height:40px; }
+    #list button { padding:.45rem .6rem; font-size:14px; }
+    input, select, textarea { font-size:16px; }
+    .knob { touch-action:none; }
+    .knob input { pointer-events:none; }
+  }
 </style>
 </head>
 <body>
@@ -293,5 +308,6 @@
 <script type="module" src="version.js"></script>
 <script type="module" src="bridge.js"></script>
 <script type="module" src="app.js"></script>
+<script type="module" src="mobile.js"></script>
 </body>
 </html>
