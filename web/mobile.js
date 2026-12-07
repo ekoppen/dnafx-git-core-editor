@@ -7,3 +7,6 @@ if (narrow.matches) document.body.classList.add('noside', 'nochat');
 document.getElementById('list').addEventListener('click', (e) => {
   if (narrow.matches && e.target.closest('button')) document.body.classList.add('noside');
 });
+
+// Phones: own screen with presets, volume and the assistant (phone.js); the editor stays under the Edit tab.
+if (matchMedia('(max-width: 600px)').matches) (await import('./phone.js')).initPhone();

@@ -204,6 +204,23 @@
     .knob { touch-action:none; }
     .knob input { pointer-events:none; }
   }
+  /* Phone view (phone.js, ≤ 600px): tab bar switches body.phone-presets / phone-chat / phone-edit. */
+  #phone, #tabs { display:none; }
+  .phone-presets header, .phone-presets .layout, .phone-chat header, .phone-chat aside, .phone-chat main { display:none; }
+  .phone-presets #phone { display:flex; flex-direction:column; gap:.7rem; flex:1; overflow:auto; padding:1rem; }
+  .phone-chat #chat { display:flex; position:static; width:100%; box-shadow:none; border:0; }
+  #tabs { flex-shrink:0; border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+  [class*="phone-"] #tabs { display:flex; }
+  #tabs button { flex:1; border:0; border-radius:0; background:none; padding:.9rem 0; color:var(--dim); font-size:15px; }
+  #tabs button.on { color:var(--on); }
+  .pTop { display:flex; align-items:center; gap:.6rem; } .pTop .status { flex:1; max-width:none; } .pNr { color:var(--on); }
+  .pName { font-size:2rem; font-weight:600; min-height:2.6rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pNav { display:flex; gap:.6rem; } .pNav button { flex:1; padding:1rem; font-size:17px; }
+  .pVol { display:flex; align-items:center; gap:.7rem; } .pVol input { flex:1; height:2.5rem; } .pVol output { width:2.2em; color:var(--on); }
+  .pUnsaved { display:flex; align-items:center; gap:.6rem; color:var(--on); } .pUnsaved[hidden] { display:none; } .pUnsaved span { flex:1; }
+  #phone h3, #phone summary { margin:.4rem 0 0; font-size:.8rem; letter-spacing:.1em; color:var(--dim); text-transform:uppercase; }
+  .pList button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; padding:.75rem .3rem; font-size:16px; }
+  .pList button.cur { color:var(--on); }
 </style>
 </head>
 <body>
