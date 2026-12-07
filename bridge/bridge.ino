@@ -1,17 +1,24 @@
-// DNAfx bridge, test 1: the ESP32-S2/S3 acts as USB host for the pedal and shows what happens on a web page.
+// DNAfx bridge: the ESP32-S2/S3 is USB host for the pedal and passes its HID reports to the editor over Wi-Fi,
+// so the editor also works on an iPad or iPhone (no WebHID there).
 // Wi-Fi: own network "DNAfx-bridge" (password dnafx-test), http://192.168.4.1. On /wifi you can enter your home
 //   network (stored on the board, never in this code); then it is also at http://dnafx-bridge.local
-//   /log         the log as plain text
+//   /            the editor (files in LittleFS, uploaded with upload-app.sh), else the log page
+//   ws://<board>:81/ws   64-byte HID reports, both ways (binary). The editor sends text "hello"; the board answers
+//                "pedal 1" / "pedal 0", and sends that again when the pedal comes or goes
+//   /debug       log page (refreshes itself);  /log  the log as plain text
 //   /regs        USB controller registers (host mode, port power, D+/D- line state)
-// Updates over Wi-Fi: POST the .bin to /update (curl -F firmware=@bridge.ino.bin http://<ip>/update).
-//   /            log page (refreshes itself)
 //   /send?cmd=b0&data=00   sends one command to the pedal (hex), e.g. cmd=00 = connect, cmd=b0&data=00 = current preset
+//   /files       POST multipart: stores files for the editor;  /update  POST the firmware .bin
+// ponytail: /files and /update have no password: anyone on your Wi-Fi can use them. Add one if the board leaves home.
 // Build with "USB CDC On Boot" disabled: the USB port belongs to the pedal now. To flash again, hold BOOT while plugging in.
 #include <WiFi.h>
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <Preferences.h>
 #include <HTTPUpdateServer.h>
+#include <LittleFS.h>
+#include <esp_http_server.h>
+#include <lwip/sockets.h>
 #include "usb/usb_host.h"
 
 static const char *AP_SSID = "DNAfx-bridge", *AP_PASS = "dnafx-test";
@@ -21,6 +28,7 @@ WebServer web(80);
 HTTPUpdateServer updater;
 SemaphoreHandle_t logLock;
 String logText;
+uint32_t nIn = 0, nOut = 0, nDrop = 0;   // reports from / to the pedal, reports lost (queue full)
 RTC_NOINIT_ATTR uint32_t bootCount;   // survives restarts, not power loss (garbage on first power on: reset below)
 
 void logf(const char *fmt, ...) {
@@ -53,23 +61,80 @@ uint16_t crc16(const uint8_t *b, int n) {
   return ~c;
 }
 
+// ---- websocket to the editor (esp_http_server on port 81) ----
+httpd_handle_t wsd = nullptr;
+
+// Sends to one socket, or to every websocket client with fd < 0. The payload is copied: sending happens later.
+int wsSend(int fd, const void *b, size_t n, httpd_ws_type_t type) {
+  if (!wsd) return 0;
+  size_t count = 8; int fds[8];
+  if (fd >= 0) { fds[0] = fd; count = 1; }
+  else if (httpd_get_client_list(wsd, &count, fds) != ESP_OK) return 0;
+  int sent = 0;
+  for (size_t i = 0; i < count; i++) {
+    if (httpd_ws_get_fd_info(wsd, fds[i]) != HTTPD_WS_CLIENT_WEBSOCKET && fd < 0) continue;
+    void *copy = malloc(n); if (!copy) continue;
+    memcpy(copy, b, n);
+    httpd_ws_frame_t f = {}; f.type = type; f.payload = (uint8_t *)copy; f.len = n; f.final = true;
+    if (httpd_ws_send_data_async(wsd, fds[i], &f, [](esp_err_t, int, void *a) { free(a); }, copy) == ESP_OK) sent++;
+    else free(copy);
+  }
+  return sent;
+}
+int apps() {   // editors connected now
+  size_t n = 8; int fds[8], k = 0;
+  if (!wsd || httpd_get_client_list(wsd, &n, fds) != ESP_OK) return 0;
+  for (size_t i = 0; i < n; i++) k += httpd_ws_get_fd_info(wsd, fds[i]) == HTTPD_WS_CLIENT_WEBSOCKET;
+  return k;
+}
+
 // ---- USB host ----
 usb_host_client_handle_t client;
 usb_device_handle_t dev = nullptr;
 volatile uint8_t newAddr = 0;
 volatile bool gone = false;
 int hidIf = -1; uint8_t epIn = 0, epOut = 0; uint16_t mpsIn = 64;
-usb_transfer_t *xIn = nullptr, *xOut = nullptr;
+const int N_IN = 8;              // IN transfers kept queued: the pedal drops a report when nobody polls in time
+usb_transfer_t *xIn[N_IN] = {}, *xOut = nullptr;
+QueueHandle_t outQ;              // 64-byte reports waiting for the pedal; the client task sends them one at a time
+volatile bool outBusy = false, pedalReady = false;
+
+void queueReport(const uint8_t *r) {
+  if (xQueueSend(outQ, r, 0) != pdTRUE) nDrop++;
+  if (client) usb_host_client_unblock(client);   // wake the client task to send it now
+}
 
 void onIn(usb_transfer_t *t) {
-  if (t->status == USB_TRANSFER_STATUS_COMPLETED) {
-    if (t->actual_num_bytes) logHex("IN ", t->data_buffer, t->actual_num_bytes > 0 ? min(t->actual_num_bytes, (int)(t->data_buffer[0] + 1)) : 0);
-  } else logf("IN transfer status %d", t->status);
-  if (dev && !gone) usb_host_transfer_submit(t);
+  uint8_t b[64]; int n = t->status == USB_TRANSFER_STATUS_COMPLETED ? min(t->actual_num_bytes, 64) : -1;
+  if (n > 0) memcpy(b, t->data_buffer, n);
+  if (dev && !gone) usb_host_transfer_submit(t);   // poll again first, then pass it on
+  if (n < 0) { logf("IN transfer status %d", t->status); return; }
+  if (!n) return;
+  nIn++;
+  if (!wsSend(-1, b, n, HTTPD_WS_TYPE_BINARY)) logHex("IN ", b, min(n, b[0] + 1));   // log only when no editor is connected
 }
 
 void onOut(usb_transfer_t *t) {
+  outBusy = false;
   if (t->status != USB_TRANSFER_STATUS_COMPLETED) logf("OUT transfer status %d", t->status);
+}
+
+void submitReport(const uint8_t *report) {
+  nOut++; outBusy = true;
+  esp_err_t r;
+  if (epOut) {   // interrupt OUT endpoint
+    memcpy(xOut->data_buffer, report, 64); xOut->num_bytes = 64; xOut->bEndpointAddress = epOut;
+    xOut->device_handle = dev; xOut->callback = onOut;
+    r = usb_host_transfer_submit(xOut);
+  } else {       // no OUT endpoint: HID SET_REPORT (output, id 0) over the control pipe
+    usb_setup_packet_t *s = (usb_setup_packet_t *)xOut->data_buffer;
+    s->bmRequestType = 0x21; s->bRequest = 0x09; s->wValue = 0x0200; s->wIndex = hidIf; s->wLength = 64;
+    memcpy(xOut->data_buffer + sizeof(usb_setup_packet_t), report, 64);
+    xOut->num_bytes = sizeof(usb_setup_packet_t) + 64; xOut->bEndpointAddress = 0;
+    xOut->device_handle = dev; xOut->callback = onOut;
+    r = usb_host_transfer_submit_control(client, xOut);
+  }
+  if (r != ESP_OK) { outBusy = false; logf("OUT submit: %s", esp_err_to_name(r)); }
 }
 
 bool sendFrame(uint8_t cmd, const uint8_t *data, int n) {
@@ -81,18 +146,8 @@ bool sendFrame(uint8_t cmd, const uint8_t *data, int n) {
   uint16_t c = crc16(f + 2, i - 2); f[i++] = c >> 8; f[i++] = c & 0xff;
   uint8_t report[64] = {0}; report[0] = i; memcpy(report + 1, f, i);
   logHex("OUT", report + 1, i);
-  if (epOut) {   // interrupt OUT endpoint
-    memcpy(xOut->data_buffer, report, 64); xOut->num_bytes = 64; xOut->bEndpointAddress = epOut;
-    xOut->device_handle = dev; xOut->callback = onOut;
-    return usb_host_transfer_submit(xOut) == ESP_OK;
-  }
-  // no OUT endpoint: HID SET_REPORT (output, id 0) over the control pipe
-  usb_setup_packet_t *s = (usb_setup_packet_t *)xOut->data_buffer;
-  s->bmRequestType = 0x21; s->bRequest = 0x09; s->wValue = 0x0200; s->wIndex = hidIf; s->wLength = 64;
-  memcpy(xOut->data_buffer + sizeof(usb_setup_packet_t), report, 64);
-  xOut->num_bytes = sizeof(usb_setup_packet_t) + 64; xOut->bEndpointAddress = 0;
-  xOut->device_handle = dev; xOut->callback = onOut;
-  return usb_host_transfer_submit_control(client, xOut) == ESP_OK;
+  queueReport(report);
+  return true;
 }
 
 void openDevice(uint8_t addr) {
@@ -124,21 +179,27 @@ void openDevice(uint8_t addr) {
   esp_err_t r = usb_host_interface_claim(client, dev, hidIf, 0);
   logf("claim HID interface %d: %s; IN %02x, OUT %s", hidIf, esp_err_to_name(r), epIn, epOut ? String(epOut, HEX).c_str() : "none (control)");
   if (r != ESP_OK) return;
-  usb_host_transfer_alloc(mpsIn, 0, &xIn);
-  xIn->device_handle = dev; xIn->bEndpointAddress = epIn; xIn->callback = onIn; xIn->num_bytes = mpsIn;
-  usb_host_transfer_submit(xIn);
+  for (auto &x : xIn) {
+    usb_host_transfer_alloc(mpsIn, 0, &x);
+    x->device_handle = dev; x->bEndpointAddress = epIn; x->callback = onIn; x->num_bytes = mpsIn;
+    usb_host_transfer_submit(x);
+  }
   usb_host_transfer_alloc(sizeof(usb_setup_packet_t) + 64, 0, &xOut);
   delay(500);                    // the pedal ignores a connect sent right after enumeration
   sendFrame(0x00, nullptr, 0);   // connect: the pedal should answer with cmd 01 (name + versions)
+  pedalReady = true;
+  wsSend(-1, "pedal 1", 7, HTTPD_WS_TYPE_TEXT);
 }
 
 void closeDevice() {
   logf("pedal disconnected");
   if (hidIf >= 0) usb_host_interface_release(client, dev, hidIf);
-  if (xIn) { usb_host_transfer_free(xIn); xIn = nullptr; }
+  for (auto &x : xIn) if (x) { usb_host_transfer_free(x); x = nullptr; }
   if (xOut) { usb_host_transfer_free(xOut); xOut = nullptr; }
   usb_host_device_close(client, dev);
   dev = nullptr; hidIf = -1; epIn = epOut = 0; gone = false;
+  pedalReady = outBusy = false; xQueueReset(outQ);
+  wsSend(-1, "pedal 0", 7, HTTPD_WS_TYPE_TEXT);
 }
 
 void onClientEvent(const usb_host_client_event_msg_t *m, void *) {
@@ -164,6 +225,8 @@ void clientTask(void *) {
   usb_host_client_register(&cfg, &client);
   for (;;) {
     usb_host_client_handle_events(client, pdMS_TO_TICKS(50));
+    uint8_t rep[64];
+    if (pedalReady && !outBusy && !gone && xQueueReceive(outQ, rep, 0) == pdTRUE) submitReport(rep);
     if (newAddr && !dev) { uint8_t a = newAddr; newAddr = 0; logf("USB device found at address %d", a); openDevice(a); }
     if (gone && dev) closeDevice();
     static uint32_t lastCheck = 0; static int lastCount = -1;   // diagnostics: how many USB devices are on the bus
@@ -176,14 +239,33 @@ void clientTask(void *) {
 }
 
 // ---- web ----
-void handleRoot() {
+void handleDebug() {
   xSemaphoreTake(logLock, portMAX_DELAY); String body = logText; xSemaphoreGive(logLock);
+  body = "pedal " + String(pedalReady ? "ready" : "not connected") + " · editors " + apps() + " · reports in " + nIn + ", out " + nOut + ", lost " + nDrop + "\n\n" + body;
   web.send(200, "text/html",
     "<!doctype html><meta name=viewport content='width=device-width'><meta http-equiv=refresh content=2>"
     "<title>DNAfx bridge</title><body style='font:13px monospace;background:#16181c;color:#ddd'>"
     "<p><a style='color:#f2a93b' href='/send?cmd=00'>send connect</a> &middot; "
     "<a style='color:#f2a93b' href='/send?cmd=b0&data=00'>read current preset</a> &middot; "
     "<a style='color:#f2a93b' href='/wifi'>home Wi-Fi</a></p><pre>" + body + "</pre>");
+}
+
+void handleRoot() {
+  File f = LittleFS.open("/index.html");
+  if (!f) return handleDebug();   // no editor uploaded yet
+  web.sendHeader("Cache-Control", "no-cache");
+  web.streamFile(f, "text/html"); f.close();
+}
+
+// Editor files, one multipart upload per file. Plain names only (no folders, no "..").
+File upFile;
+void handleUpload() {
+  HTTPUpload &u = web.upload();
+  if (u.status == UPLOAD_FILE_START) {
+    if (u.filename.indexOf('/') < 0 && !u.filename.startsWith(".")) upFile = LittleFS.open("/" + u.filename, "w");
+    else logf("upload refused: %s", u.filename.c_str());
+  } else if (u.status == UPLOAD_FILE_WRITE && upFile) upFile.write(u.buf, u.currentSize);
+  else if (u.status == UPLOAD_FILE_END && upFile) { upFile.close(); logf("file %s, %u bytes", u.filename.c_str(), (unsigned)u.totalSize); }
 }
 
 void handleLog() {
@@ -235,7 +317,31 @@ void handleSend() {
   String hex = web.arg("data");
   for (int i = 0; i + 1 < (int)hex.length() && n < (int)sizeof data; i += 2) data[n++] = strtol(hex.substring(i, i + 2).c_str(), nullptr, 16);
   sendFrame(strtol(web.arg("cmd").c_str(), nullptr, 16), data, n);
-  web.sendHeader("Location", "/"); web.send(303);
+  web.sendHeader("Location", "/debug"); web.send(303);
+}
+
+esp_err_t onWs(httpd_req_t *req) {
+  if (req->method == HTTP_GET) return ESP_OK;   // handshake (not called by every IDF version)
+  uint8_t buf[64] = {0};
+  httpd_ws_frame_t f = {}; f.payload = buf;
+  if (httpd_ws_recv_frame(req, &f, 0) != ESP_OK || f.len > sizeof buf) return ESP_FAIL;   // closes the connection
+  if (httpd_ws_recv_frame(req, &f, f.len) != ESP_OK) return ESP_FAIL;
+  if (f.type == HTTPD_WS_TYPE_BINARY && pedalReady) queueReport(buf);
+  if (f.type == HTTPD_WS_TYPE_TEXT) {   // "hello" from the editor: tell it whether the pedal is there
+    logf("editor connected");
+    wsSend(httpd_req_to_sockfd(req), pedalReady ? "pedal 1" : "pedal 0", 7, HTTPD_WS_TYPE_TEXT);
+  }
+  return ESP_OK;
+}
+
+void startWebsocket() {
+  httpd_config_t c = HTTPD_DEFAULT_CONFIG();
+  c.server_port = 81; c.ctrl_port = 32769; c.max_open_sockets = 4; c.lru_purge_enable = true;
+  c.open_fn = [](httpd_handle_t, int fd) -> esp_err_t { int one = 1; setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one); return ESP_OK; };
+  c.close_fn = [](httpd_handle_t h, int fd) { if (httpd_ws_get_fd_info(h, fd) == HTTPD_WS_CLIENT_WEBSOCKET) logf("editor disconnected"); close(fd); };
+  if (httpd_start(&wsd, &c) != ESP_OK) { logf("websocket server failed"); return; }
+  httpd_uri_t u = {}; u.uri = "/ws"; u.method = HTTP_GET; u.handler = onWs; u.is_websocket = true;
+  httpd_register_uri_handler(wsd, &u);
 }
 
 void setup() {
@@ -250,6 +356,7 @@ void setup() {
   logf("boot #%lu since power on, reason: %s", (unsigned long)bootCount, why < 16 ? REASONS[why] : "?");
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP(AP_SSID, AP_PASS);
+  WiFi.setSleep(false);   // modem sleep adds up to ~100 ms to every reply
   WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t) { logf("home Wi-Fi: http://%s  (http://dnafx-bridge.local)", WiFi.localIP().toString().c_str()); },
                ARDUINO_EVENT_WIFI_STA_GOT_IP);
   Preferences p; p.begin("bridge", true);
@@ -257,7 +364,15 @@ void setup() {
   if (ssid.length()) { WiFi.begin(ssid.c_str(), pass.c_str()); logf("joining home Wi-Fi \"%s\"...", ssid.c_str()); }
   MDNS.begin("dnafx-bridge");
   MDNS.addService("http", "tcp", 80);
-  web.on("/", handleRoot); web.on("/send", handleSend); web.on("/log", handleLog); web.on("/wifi", handleWifi); web.on("/regs", handleRegs); updater.setup(&web); web.begin();
+  outQ = xQueueCreate(64, 64);
+  if (!LittleFS.begin(true)) logf("LittleFS failed");
+  web.on("/", handleRoot); web.on("/debug", handleDebug); web.on("/send", handleSend); web.on("/log", handleLog);
+  web.on("/wifi", handleWifi); web.on("/regs", handleRegs);
+  web.on("/files", HTTP_POST, [] { web.send(200, "text/plain", "ok"); }, handleUpload);
+  updater.setup(&web);
+  web.serveStatic("/", LittleFS, "/", "no-cache");
+  web.begin();
+  startWebsocket();
   logf("bridge started, Wi-Fi %s, http://%s", AP_SSID, WiFi.softAPIP().toString().c_str());
   usb_host_config_t hc = {}; hc.skip_phy_setup = false; hc.intr_flags = ESP_INTR_FLAG_LEVEL1; hc.enum_filter_cb = onEnumFilter;
   esp_err_t r = usb_host_install(&hc);
