@@ -3,7 +3,7 @@
 // Wi-Fi: own network "DNAfx-bridge" (password dnafx-test), http://192.168.4.1. On /wifi you can enter your home
 //   network (stored on the board, never in this code); then it is also at http://dnafx-bridge.local
 //   /            the editor (files in LittleFS, uploaded with upload-app.sh), else the log page
-//   ws://<board>:81/ws   64-byte HID reports, both ways (binary). The editor sends text "hello"; the board answers
+//   ws://<board>:81/ws   64-byte HID reports, both ways (binary). The editor sends text "hello" (and "ping"); the board answers
 //                "pedal 1" / "pedal 0", and sends that again when the pedal comes or goes
 //   /debug       log page (refreshes itself);  /log  the log as plain text
 //   /regs        USB controller registers (host mode, port power, D+/D- line state)
@@ -96,12 +96,33 @@ volatile bool gone = false;
 int hidIf = -1; uint8_t epIn = 0, epOut = 0; uint16_t mpsIn = 64;
 const int N_IN = 8;              // IN transfers kept queued: the pedal drops a report when nobody polls in time
 usb_transfer_t *xIn[N_IN] = {}, *xOut = nullptr;
-QueueHandle_t outQ;              // 64-byte reports waiting for the pedal; the client task sends them one at a time
+QueueHandle_t outQ, inQ;   // inQ: 64-byte reports from the pedal, for the editor
+             // 64-byte reports waiting for the pedal; the client task sends them one at a time
 volatile bool outBusy = false, pedalReady = false;
 
 void queueReport(const uint8_t *r) {
   if (xQueueSend(outQ, r, 0) != pdTRUE) nDrop++;
   if (client) usb_host_client_unblock(client);   // wake the client task to send it now
+}
+
+// Passes pedal reports to the editor, up to BATCH per websocket message (one small message per report overflowed
+// the web server's work queue during the preset stream). The editor splits a message into 64-byte reports.
+void wsTask(void *) {
+  const int BATCH = 16;
+  static uint8_t buf[BATCH * 64];
+  for (;;) {
+    xQueueReceive(inQ, buf, portMAX_DELAY);
+    int k = 1;
+    while (k < BATCH && xQueueReceive(inQ, buf + k * 64, 0) == pdTRUE) k++;
+    if (!apps()) {   // no editor: log the start of each frame
+      for (int i = 0; i < k; i++) if (buf[i * 64 + 1] == 0xaa && buf[i * 64 + 2] == 0x55) logHex("IN ", buf + i * 64, 24);
+      continue;
+    }
+    for (int tries = 0; !wsSend(-1, buf, k * 64, HTTPD_WS_TYPE_BINARY); tries++) {
+      if (tries == 50) { nDrop += k; logf("websocket busy: %d reports lost", k); break; }
+      vTaskDelay(pdMS_TO_TICKS(5));
+    }
+  }
 }
 
 void onIn(usb_transfer_t *t) {
@@ -111,7 +132,8 @@ void onIn(usb_transfer_t *t) {
   if (n < 0) { logf("IN transfer status %d", t->status); return; }
   if (!n) return;
   nIn++;
-  if (!wsSend(-1, b, n, HTTPD_WS_TYPE_BINARY)) logHex("IN ", b, min(n, b[0] + 1));   // log only when no editor is connected
+  memset(b + n, 0, 64 - n);
+  if (xQueueSend(inQ, b, 0) != pdTRUE) nDrop++;   // wsTask passes it on
 }
 
 void onOut(usb_transfer_t *t) {
@@ -327,8 +349,8 @@ esp_err_t onWs(httpd_req_t *req) {
   if (httpd_ws_recv_frame(req, &f, 0) != ESP_OK || f.len > sizeof buf) return ESP_FAIL;   // closes the connection
   if (httpd_ws_recv_frame(req, &f, f.len) != ESP_OK) return ESP_FAIL;
   if (f.type == HTTPD_WS_TYPE_BINARY && pedalReady) queueReport(buf);
-  if (f.type == HTTPD_WS_TYPE_TEXT) {   // "hello" from the editor: tell it whether the pedal is there
-    logf("editor connected");
+  if (f.type == HTTPD_WS_TYPE_TEXT) {   // "hello" (new editor) or "ping" (keep-alive): answer with the pedal state
+    if (f.len == 5 && !memcmp(buf, "hello", 5)) logf("editor connected");
     wsSend(httpd_req_to_sockfd(req), pedalReady ? "pedal 1" : "pedal 0", 7, HTTPD_WS_TYPE_TEXT);
   }
   return ESP_OK;
@@ -337,6 +359,8 @@ esp_err_t onWs(httpd_req_t *req) {
 void startWebsocket() {
   httpd_config_t c = HTTPD_DEFAULT_CONFIG();
   c.server_port = 81; c.ctrl_port = 32769; c.max_open_sockets = 4; c.lru_purge_enable = true;
+  c.send_wait_timeout = 2;   // a dead editor socket must not hold up the others for long
+  c.keep_alive_enable = true; c.keep_alive_idle = 5; c.keep_alive_interval = 2; c.keep_alive_count = 3;
   c.open_fn = [](httpd_handle_t, int fd) -> esp_err_t { int one = 1; setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one); return ESP_OK; };
   c.close_fn = [](httpd_handle_t h, int fd) { if (httpd_ws_get_fd_info(h, fd) == HTTPD_WS_CLIENT_WEBSOCKET) logf("editor disconnected"); close(fd); };
   if (httpd_start(&wsd, &c) != ESP_OK) { logf("websocket server failed"); return; }
@@ -364,7 +388,7 @@ void setup() {
   if (ssid.length()) { WiFi.begin(ssid.c_str(), pass.c_str()); logf("joining home Wi-Fi \"%s\"...", ssid.c_str()); }
   MDNS.begin("dnafx-bridge");
   MDNS.addService("http", "tcp", 80);
-  outQ = xQueueCreate(64, 64);
+  outQ = xQueueCreate(64, 64); inQ = xQueueCreate(256, 64);
   if (!LittleFS.begin(true)) logf("LittleFS failed");
   web.on("/", handleRoot); web.on("/debug", handleDebug); web.on("/send", handleSend); web.on("/log", handleLog);
   web.on("/wifi", handleWifi); web.on("/regs", handleRegs);
@@ -373,6 +397,7 @@ void setup() {
   web.serveStatic("/", LittleFS, "/", "no-cache");
   web.begin();
   startWebsocket();
+  xTaskCreate(wsTask, "ws", 4096, nullptr, 3, nullptr);
   logf("bridge started, Wi-Fi %s, http://%s", AP_SSID, WiFi.softAPIP().toString().c_str());
   usb_host_config_t hc = {}; hc.skip_phy_setup = false; hc.intr_flags = ESP_INTR_FLAG_LEVEL1; hc.enum_filter_cb = onEnumFilter;
   esp_err_t r = usb_host_install(&hc);
