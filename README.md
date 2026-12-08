@@ -102,6 +102,8 @@ the browser on [the install page](https://ekoppen.github.io/dnafx-git-core-edito
 computer). Firmware: `bridge/` (S2 tested, S3 experimental); GitHub Actions builds it on every push.
 Power the board before you plug in the pedal: a pedal that is already on keeps the board from starting
 (press RST on the board if that happens).
+A board password (set on `/wifi`, user `admin`) protects the settings, log and updates; the editor never needs it.
+With a password set: `BRIDGE_PASS=... bridge/upload-app.sh <board>`.
 
 On a phone the editor shows its own screen: presets, volume, up to 5 favourites (kept on the board, so every device
 sees the same ones), the sound assistant, and the full editor under *Edit*.

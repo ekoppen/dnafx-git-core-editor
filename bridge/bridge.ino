@@ -10,7 +10,8 @@
 //   /send?cmd=b0&data=00   sends one command to the pedal (hex), e.g. cmd=00 = connect, cmd=b0&data=00 = current preset
 //   /files       POST multipart: stores files for the editor;  /update  POST the firmware .bin
 //   /fetch       POST: download the editor from the website again (button on /debug)
-// ponytail: /files and /update have no password: anyone on your Wi-Fi can use them. Add one if the board leaves home.
+// Board password (set on /wifi, kept in NVS): user "admin", asked for by /debug /log /regs /send /wifi /fetch /files /update.
+//   Without one set they are open. The editor and favs.json (via /files) never need it. Forgotten: install the board again.
 // Build with "USB CDC On Boot" disabled: the USB port belongs to the pedal now. To flash again, hold BOOT while plugging in.
 #include <WiFi.h>
 #include <WebServer.h>
@@ -33,6 +34,7 @@ HTTPUpdateServer updater;
 SemaphoreHandle_t logLock;
 String logText;
 uint32_t nIn = 0, nOut = 0, nDrop = 0;   // reports from / to the pedal, reports lost (queue full)
+String adminPass;   // empty: no password set
 RTC_NOINIT_ATTR uint32_t bootCount;   // survives restarts, not power loss (garbage on first power on: reset below)
 
 void logf(const char *fmt, ...) {
@@ -265,7 +267,16 @@ void clientTask(void *) {
 }
 
 // ---- web ----
+// ponytail: plain HTTP, so the password only keeps out people on the same Wi-Fi; digest auth keeps it off the air.
+bool authorized() { return !adminPass.length() || web.authenticate("admin", adminPass.c_str()); }
+bool guard() {
+  if (authorized()) return true;
+  web.requestAuthentication(DIGEST_AUTH, "DNAfx bridge", "Wrong password. Forgotten? Install the board again.");
+  return false;
+}
+
 void handleDebug() {
+  if (!guard()) return;
   xSemaphoreTake(logLock, portMAX_DELAY); String body = logText; xSemaphoreGive(logLock);
   body = "pedal " + String(pedalReady ? "ready" : "not connected") + " · editors " + apps() + " · reports in " + nIn + ", out " + nOut + ", lost " + nDrop + "\n\n" + body;
   web.send(200, "text/html",
@@ -285,23 +296,33 @@ void handleRoot() {
 }
 
 // Editor files, one multipart upload per file. Plain names only (no folders, no "..").
-File upFile;
+// favs.json is the one file anyone may write (the phone favourites), up to FAVS_MAX bytes.
+File upFile; bool upDenied;
+static const size_t FAVS_MAX = 256;
 void handleUpload() {
   HTTPUpload &u = web.upload();
+  bool open = u.filename == "favs.json";
   if (u.status == UPLOAD_FILE_START) {
-    if (u.filename.indexOf('/') < 0 && !u.filename.startsWith(".")) upFile = LittleFS.open("/" + u.filename, "w");
+    upDenied = !open && !authorized();
+    if (upDenied) logf("upload refused (password): %s", u.filename.c_str());
+    else if (u.filename.indexOf('/') < 0 && !u.filename.startsWith(".")) upFile = LittleFS.open("/" + u.filename, "w");
     else logf("upload refused: %s", u.filename.c_str());
-  } else if (u.status == UPLOAD_FILE_WRITE && upFile) upFile.write(u.buf, u.currentSize);
+  } else if (u.status == UPLOAD_FILE_WRITE && upFile) {
+    if (open && !authorized() && u.totalSize > FAVS_MAX) { upFile.close(); LittleFS.remove("/favs.json"); upDenied = true; logf("favs.json too large"); }
+    else upFile.write(u.buf, u.currentSize);
+  }
   else if (u.status == UPLOAD_FILE_END && upFile) { upFile.close(); logf("file %s, %u bytes", u.filename.c_str(), (unsigned)u.totalSize); }
 }
 
 void handleLog() {
+  if (!guard()) return;
   xSemaphoreTake(logLock, portMAX_DELAY); String body = logText; xSemaphoreGive(logLock);
   web.send(200, "text/plain", body);
 }
 
 // Raw USB OTG controller state, to see whether a device is electrically there at all.
 void handleRegs() {
+  if (!guard()) return;
   auto rd = [](uint32_t a) { return *(volatile uint32_t *)a; };
   const uint32_t U = 0x60080000, W = 0x3f439000;
   uint32_t gotg = rd(U + 0x000), gusb = rd(U + 0x00c), gint = rd(U + 0x014), hprt = rd(U + 0x440), wrap = rd(W);
@@ -325,6 +346,16 @@ void handleRegs() {
 
 // Home Wi-Fi: a form; the password goes straight into the board's flash (NVS), nowhere else.
 void handleWifi() {
+  if (!guard()) return;
+  const char *page = "<meta name=viewport content='width=device-width'><body style='font:17px system-ui;padding:1rem'>";
+  if (web.method() == HTTP_POST && !web.hasArg("ssid")) {   // the board-password form
+    adminPass = web.hasArg("noadmin") ? "" : web.arg("admin");
+    Preferences p; p.begin("bridge", false); p.putString("admin", adminPass); p.end();
+    updater.updateCredentials("admin", adminPass);
+    logf("board password %s", adminPass.length() ? "set" : "removed");
+    web.send(200, "text/html", String(page) + (adminPass.length() ? "Password set. User name: <b>admin</b>." : "Password removed.") + " <a href=/wifi>back</a>");
+    return;
+  }
   if (web.method() == HTTP_POST) {
     Preferences p; p.begin("bridge", false);
     p.putString("ssid", web.arg("ssid")); p.putString("pass", web.arg("pass")); p.end();
@@ -332,7 +363,7 @@ void handleWifi() {
     if (web.arg("ssid").length()) WiFi.begin(web.arg("ssid").c_str(), web.arg("pass").c_str());
     for (int i = 0; i < 60 && WiFi.status() != WL_CONNECTED && web.arg("ssid").length(); i++) delay(250);   // up to 15 s
     String ip = WiFi.localIP().toString();
-    web.send(200, "text/html", "<meta name=viewport content='width=device-width'><body style='font:17px system-ui;padding:1rem'>" + String(
+    web.send(200, "text/html", String(page) + (
       WiFi.status() == WL_CONNECTED ? "Connected. Switch your phone back to your home Wi-Fi and open <b>http://" + ip + "</b> (write it down). "
         "The first time, the board downloads the editor: give it a minute." : "Saved, but not connected (yet). Check the name and password: join DNAfx-bridge again and open http://192.168.4.1/wifi"));
     return;
@@ -343,10 +374,15 @@ void handleWifi() {
     "<body style='font:15px system-ui;background:#16181c;color:#ddd;padding:1rem'><h3>Home Wi-Fi</h3>" + home +
     "<form method=post><p>Network<br><input name=ssid autocapitalize=off></p>"
     "<p>Password<br><input name=pass type=password></p><button>Save and connect</button></form>"
-    "<p>Leave the network empty to use only the board's own network.</p>");
+    "<p>Leave the network empty to use only the board's own network.</p>"
+    "<h3>Board password</h3><p>For this page, updates and the log. User name <b>admin</b>. The editor never asks for it.</p>"
+    "<form method=post><p><input name=admin type=password autocomplete=new-password required></p><button>Set password</button></form>" +
+    String(adminPass.length() ? "<form method=post><input type=hidden name=noadmin value=1><button>Remove password</button></form>"
+                              : "<p><small>Not set: anyone on your Wi-Fi can change the board.</small></p>"));
 }
 
 void handleSend() {
+  if (!guard()) return;
   uint8_t data[56]; int n = 0;
   String hex = web.arg("data");
   for (int i = 0; i + 1 < (int)hex.length() && n < (int)sizeof data; i += 2) data[n++] = strtol(hex.substring(i, i + 2).c_str(), nullptr, 16);
@@ -399,7 +435,7 @@ void setup() {
     if (!LittleFS.exists("/index.html")) startFetch();   // fresh board: get the editor from the website
   }, ARDUINO_EVENT_WIFI_STA_GOT_IP);
   Preferences p; p.begin("bridge", true);
-  String ssid = p.getString("ssid", ""), pass = p.getString("pass", ""); p.end();
+  String ssid = p.getString("ssid", ""), pass = p.getString("pass", ""); adminPass = p.getString("admin", ""); p.end();
   if (ssid.length()) { WiFi.begin(ssid.c_str(), pass.c_str()); logf("joining home Wi-Fi \"%s\"...", ssid.c_str()); }
   MDNS.begin("dnafx-bridge");
   MDNS.addService("http", "tcp", 80);
@@ -409,9 +445,9 @@ void setup() {
   if (!inQ) inQ = xQueueCreate(256, 64);
   web.on("/", handleRoot); web.on("/debug", handleDebug); web.on("/send", handleSend); web.on("/log", handleLog);
   web.on("/wifi", handleWifi); web.on("/regs", handleRegs);
-  web.on("/fetch", HTTP_POST, [] { startFetch(); web.sendHeader("Location", "/debug"); web.send(303); });
-  web.on("/files", HTTP_POST, [] { web.send(200, "text/plain", "ok"); }, handleUpload);
-  updater.setup(&web);
+  web.on("/fetch", HTTP_POST, [] { if (!guard()) return; startFetch(); web.sendHeader("Location", "/debug"); web.send(303); });
+  web.on("/files", HTTP_POST, [] { upDenied ? web.send(401, "text/plain", "password needed") : web.send(200, "text/plain", "ok"); }, handleUpload);
+  updater.setup(&web, "admin", adminPass);   // empty password: open
   web.serveStatic("/", LittleFS, "/", "no-cache");
   web.begin();
   startWebsocket();
