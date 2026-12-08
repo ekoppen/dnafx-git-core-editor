@@ -134,6 +134,7 @@ const updateClean = () => clean($('listen').open && !!stream && $('tClean').chec
 
 // Opens the panel; startNow also starts listening (from the board's tuner display).
 export function openListen(startNow) {
+  if (!navigator.mediaDevices?.getUserMedia) return;
   $('listen').showModal(); listDevices(); updateClean();
   if (startNow && !stream) start();
 }

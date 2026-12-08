@@ -232,6 +232,7 @@ export function renderBoard(root, { state, defs, selected, onSelect, onChange, s
     const lcd = el('button', { id: 'otgLcd', className: 'lcd', title: 'Open the tuner', ariaLabel: 'Open the tuner' });
     const mark = () => { lcd.classList.toggle('mute', sys?.otg === 0); if (!lcd.dataset.live) lcd.textContent = sys?.otg === 0 ? 'MUTE' : 'TUNE'; };
     lcd.onclick = () => onListen?.();
+    lcd.hidden = !globalThis.navigator?.mediaDevices?.getUserMedia;   // no audio over plain http (the Wi-Fi bridge): no tuner
     const k = knob({ ...LEVEL, name: 'LEVEL' }, v, 0, 32, { knob: null, mark: '#f4f4f4' }, () => { onSys?.('otg', v[0]); mark(); });
     k.title = 'USB audio level (OTG): what the computer hears, for the tuner and recording. Applies to all presets; 0 = silent';
     mark();
