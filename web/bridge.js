@@ -4,7 +4,7 @@
 // background; only after GIVE_UP_MS without contact does the editor hear "disconnected".
 const param = new URLSearchParams(location.search).get('bridge');
 const onBoard = location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-const host = param || (onBoard ? location.hostname : null);
+export const host = param || (onBoard ? location.hostname : null);
 const CONNECT_TIMEOUT = 4000, PING_MS = 3000, STALE_MS = 8000, RETRY_MS = 1000, GIVE_UP_MS = 20000, SEND_WAIT_MS = 5000;
 
 let ws = null, device = null, lastMsg = 0, lostSince = 0;

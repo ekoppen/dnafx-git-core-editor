@@ -214,7 +214,15 @@
   #tabs button { flex:1; border:0; border-radius:0; background:none; padding:.9rem 0; color:var(--dim); font-size:15px; }
   #tabs button.on { color:var(--on); }
   .pTop { display:flex; align-items:center; gap:.6rem; } .pTop .status { flex:1; max-width:none; } .pNr { color:var(--on); }
-  .pName { font-size:2rem; font-weight:600; min-height:2.6rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pName { display:flex; align-items:center; gap:.5rem; font-size:2rem; font-weight:600; min-height:2.6rem; }
+  .pName span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pStar { border:0; background:none; font-size:1.8rem; line-height:1; color:var(--on); padding:.2rem .4rem; }
+  .pFavs { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
+  .pFavs button { padding:1rem .6rem; font-size:16px; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pFavs button.cur { border-color:var(--on); color:var(--on); }
+  .pFavs .hint { grid-column:1 / -1; }
+  .pAll > summary { padding:.6rem 0; font-size:.9rem; }
+  .pAll[open] > input { width:100%; margin:.3rem 0; }
   .pNav { display:flex; gap:.6rem; } .pNav button { flex:1; padding:1rem; font-size:17px; }
   .pVol { display:flex; align-items:center; gap:.7rem; } .pVol input { flex:1; height:2.5rem; } .pVol output { width:2.2em; color:var(--on); }
   .pUnsaved { display:flex; align-items:center; gap:.6rem; color:var(--on); } .pUnsaved[hidden] { display:none; } .pUnsaved span { flex:1; }
