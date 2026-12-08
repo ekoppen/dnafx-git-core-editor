@@ -403,7 +403,10 @@ void setup() {
   if (ssid.length()) { WiFi.begin(ssid.c_str(), pass.c_str()); logf("joining home Wi-Fi \"%s\"...", ssid.c_str()); }
   MDNS.begin("dnafx-bridge");
   MDNS.addService("http", "tcp", 80);
-  outQ = xQueueCreate(64, 64); inQ = xQueueCreate(256, 64);
+  // In PSRAM when the board has it: internal RAM is needed for the HTTPS download of the editor (fetch.ino).
+  outQ = xQueueCreateWithCaps(64, 64, MALLOC_CAP_SPIRAM); inQ = xQueueCreateWithCaps(256, 64, MALLOC_CAP_SPIRAM);
+  if (!outQ) outQ = xQueueCreate(64, 64);
+  if (!inQ) inQ = xQueueCreate(256, 64);
   web.on("/", handleRoot); web.on("/debug", handleDebug); web.on("/send", handleSend); web.on("/log", handleLog);
   web.on("/wifi", handleWifi); web.on("/regs", handleRegs);
   web.on("/fetch", HTTP_POST, [] { startFetch(); web.sendHeader("Location", "/debug"); web.send(303); });

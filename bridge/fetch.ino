@@ -17,7 +17,11 @@ static bool download(HTTPClient &http, NetworkClientSecure &tls, const String &n
   if (!http.begin(tls, String(EDITOR_URL) + name)) { logf("editor: bad URL for %s", name.c_str()); return false; }
   int code = http.GET();
   bool ok = code == 200;
-  if (!ok) logf("editor: %s -> %s", name.c_str(), code > 0 ? String(code).c_str() : http.errorToString(code).c_str());
+  if (!ok) {
+    char why[100] = "";
+    tls.lastError(why, sizeof why);
+    logf("editor: %s -> %s %s", name.c_str(), code > 0 ? String(code).c_str() : http.errorToString(code).c_str(), why);
+  }
   else if (into) *into = http.getString();
   else {
     File f = LittleFS.open("/" + name + ".new", "w");
@@ -57,6 +61,7 @@ void startFetch() {
   if (fetching) return;
   if (WiFi.status() != WL_CONNECTED) { logf("editor: no home Wi-Fi, set it on /wifi first"); return; }
   fetching = true;
-  logf("editor: downloading from %s", EDITOR_URL);
+  logf("editor: downloading from %s (internal RAM free %u, largest block %u)", EDITOR_URL,
+       (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
   xTaskCreate(fetchTask, "fetch", 12288, nullptr, 1, nullptr);
 }

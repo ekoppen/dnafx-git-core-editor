@@ -29,7 +29,7 @@ jobs:
       # Files the Wi-Fi bridge downloads to serve the editor itself (bridge/fetch.ino); not the installer or firmware.
       - run: cd web && find . -maxdepth 1 -type f ! -name files.txt ! -name install.html -printf '%f\n' | sort > files.txt
       # Bridge firmware for the browser installer (web/install.html, ESP Web Tools): S2 tested, S3 experimental.
-      - uses: arduino/setup-arduino-cli@v2
+      - uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2.1.0
       - uses: actions/cache@v4
         with:
           path: ~/.arduino15
