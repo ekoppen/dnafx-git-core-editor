@@ -23,8 +23,34 @@ jobs:
         with:
           node-version: 22
       - run: node tests/protocol.test.mjs
+      - run: node tests/phone.test.mjs
       # Version shown in the app; a changed file tells open tabs a new version is online.
       - run: echo "{\"version\":\"$(date -u +%Y.%m.%d)-${GITHUB_SHA::7}\"}" > web/version.json
+      # Files the Wi-Fi bridge downloads to serve the editor itself (bridge/fetch.ino); not the installer or firmware.
+      - run: cd web && find . -maxdepth 1 -type f ! -name files.txt ! -name install.html -printf '%f\n' | sort > files.txt
+      # Bridge firmware for the browser installer (web/install.html, ESP Web Tools): S2 tested, S3 experimental.
+      - uses: arduino/setup-arduino-cli@v2
+      - uses: actions/cache@v4
+        with:
+          path: ~/.arduino15
+          key: arduino-esp32-3.3.12
+      - run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@3.3.12 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+      - name: Build bridge firmware
+        run: |
+          mkdir -p web/firmware
+          build() {   # $1 = s2/s3, $2 = board; max size = app slot in bridge/partitions.csv
+            arduino-cli compile --fqbn "$2" --build-property upload.maximum_size=1703936 --output-dir "build-$1" bridge
+            cp "build-$1/bridge.ino.merged.bin" "web/firmware/bridge-$1.bin"
+          }
+          build s2 esp32:esp32:lolin_s2_mini:CDCOnBoot=dis_cdc,DebugLevel=error
+          build s3 esp32:esp32:esp32s3:USBMode=default,CDCOnBoot=default,FlashSize=4M,DebugLevel=error
+          cat > web/firmware/manifest.json <<EOF
+          {"name": "DNAfx bridge", "version": "${GITHUB_SHA::7}", "new_install_prompt_erase": true,
+           "builds": [{"chipFamily": "ESP32-S2", "parts": [{"path": "bridge-s2.bin", "offset": 0}]},
+                      {"chipFamily": "ESP32-S3", "parts": [{"path": "bridge-s3.bin", "offset": 0}]}]}
+          EOF
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

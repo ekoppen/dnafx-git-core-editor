@@ -94,6 +94,16 @@ backup skips P001–P150.
 To install it as an app: click the install icon on the right of Chrome's address bar (or ⋮ → Cast, save and
 share → Install page as app). You get its own window and a Dock / taskbar icon.
 
+## iPad and iPhone: the Wi-Fi bridge
+
+iPads and iPhones have no WebHID, so they cannot talk to the pedal over USB. A small ESP32-S2 board (about €5)
+sits between the pedal and your Wi-Fi: it is the USB host for the pedal and serves the editor itself. Install it from
+the browser on [the install page](https://ekoppen.github.io/dnafx-git-core-editor/install.html) (Chrome or Edge on a
+computer). Firmware: `bridge/` (S2 tested, S3 experimental); GitHub Actions builds it on every push.
+
+On a phone the editor shows its own screen: presets, volume, up to 5 favourites (kept on the board, so every device
+sees the same ones), the sound assistant, and the full editor under *Edit*.
+
 ## Running it yourself (development)
 
 ```bash
@@ -170,6 +180,7 @@ MUTE). Also pick the pedal as input in the tuner, and allow microphone access wh
 
 ```bash
 node tests/protocol.test.mjs
+node tests/phone.test.mjs
 ```
 
 Covers message framing, the checksum, parsing a real dump from the pedal, preset records,
@@ -187,6 +198,11 @@ opening/saving `tests/JEM 800 OD.phb`, and how Claude's answers are checked.
 | `web/ai.js` | Making sounds with Claude (description → preset) |
 | `web/listen.js` | Tuner panel: input, level meter, effects off while tuning |
 | `web/tuner.js` | Tuner: pitch detection and tunings |
+| `web/phone.js` | Phone screen (≤ 600px): presets, volume, favourites, tabs |
+| `web/presetfavs.js` | Phone favourites (preset numbers, on the bridge or in the browser) |
+| `web/bridge.js` | WebHID stand-in that talks to the Wi-Fi bridge over a websocket |
+| `web/install.html` | Browser installer for the bridge (ESP Web Tools) |
+| `bridge/` | Bridge firmware (Arduino, ESP32-S2/S3), partition table, `upload-app.sh` |
 | `web/types.json` | All effect types with their knobs and ranges |
 | `tests/` | Tests (Node, no extra packages) |
 

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install the DNAfx Wi-Fi bridge</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<!-- ESP Web Tools: flashes the board from the browser over Web Serial (Chrome/Edge on a computer). -->
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+<style>
+  body { margin:0 auto; max-width:46rem; padding:1.5rem; font:15px/1.55 system-ui, sans-serif; background:#16181c; color:#e6e6e6; }
+  h1 { font-size:1.4rem; } h2 { font-size:1rem; margin-top:2rem; color:#f2a93b; letter-spacing:.04em; }
+  a { color:#f2a93b; } code { background:#20242a; padding:.1rem .35rem; border-radius:4px; }
+  li { margin:.35rem 0; } .note { color:#8a919c; font-size:13px; }
+  esp-web-install-button button { font:inherit; font-size:17px; padding:.7rem 1.4rem; border-radius:8px; border:1px solid #f2a93b; background:#2a2112; color:#f2a93b; cursor:pointer; }
+</style>
+</head>
+<body>
+<h1>DNAfx Wi-Fi bridge</h1>
+<p>A small ESP32 board between the pedal and your Wi-Fi, so the <a href="./">editor</a> also works on an iPad or iPhone
+(they have no WebHID). The board talks to the pedal over USB and serves the editor itself.</p>
+
+<h2>What you need</h2>
+<ul>
+  <li>An <b>ESP32-S2 Mini</b> board (Lolin/Wemos S2 Mini or a clone). An ESP32-S3 board may work too, but that is
+    <b>experimental and untested</b>. Other ESP32 boards (classic, C3, C6) cannot be a USB host and will not work.</li>
+  <li>A USB-C OTG adapter with a power input (USB-C PD), a USB charger, and a USB-A to USB-C cable.</li>
+  <li>A computer with Chrome or Edge, for this installation only.</li>
+</ul>
+
+<h2>1 · Install</h2>
+<ol>
+  <li>Hold the <b>BOOT</b> button (sometimes marked <code>0</code>) on the board while you plug it into this computer, then let go.</li>
+  <li>Click <b>Install</b>, pick the board's port and choose to erase the board.</li>
+  <li>When it is done, press <b>RST</b> on the board (or unplug it and plug it in again).</li>
+</ol>
+<esp-web-install-button manifest="firmware/manifest.json">
+  <button slot="activate">Install</button>
+  <span slot="unsupported">Your browser cannot do this. Use Chrome or Edge on a computer.</span>
+  <span slot="not-allowed">Open this page over https to install.</span>
+</esp-web-install-button>
+
+<h2>2 · Wi-Fi</h2>
+<ol>
+  <li>Power the board (charger into the adapter). On your phone, join the Wi-Fi network <b>DNAfx-bridge</b>, password <code>dnafx-test</code>.</li>
+  <li>Open <a href="http://192.168.4.1/wifi">http://192.168.4.1/wifi</a> and enter your home Wi-Fi. The page shows the
+    board's address on your home network, like <code>http://192.168.1.23</code>: write it down.</li>
+  <li>Switch back to your home Wi-Fi and open that address. The first time, the board downloads the editor from this
+    website: give it a minute and reload.</li>
+</ol>
+<p class="note">Forgot the address? Join DNAfx-bridge again and open http://192.168.4.1/wifi.</p>
+
+<h2>3 · Connect the pedal</h2>
+<ol>
+  <li>OTG adapter's USB-C plug into the board; the charger into the adapter's power input.</li>
+  <li>USB-A to USB-C cable from the adapter to the pedal's <b>control</b> USB port (not the audio/OTG port).</li>
+  <li>Open the board's address on your iPad or iPhone. The status shows when the pedal is connected.</li>
+</ol>
+
+<h2>Updates</h2>
+<p>New editor version: open <code>http://&lt;board address&gt;/debug</code> and tap <b>update editor from the website</b>.
+Your presets stay on the pedal; your Wi-Fi and phone favourites stay on the board. New firmware: install again from
+this page (this erases the board's Wi-Fi settings and favourites).</p>
+<p class="note">The board has no password on its update pages: anyone on your Wi-Fi could change it. Fine at home; keep that in mind elsewhere.</p>
+</body>
+</html>

@@ -2,13 +2,14 @@
 // so the editor also works on an iPad or iPhone (no WebHID there).
 // Wi-Fi: own network "DNAfx-bridge" (password dnafx-test), http://192.168.4.1. On /wifi you can enter your home
 //   network (stored on the board, never in this code); then it is also at http://dnafx-bridge.local
-//   /            the editor (files in LittleFS, uploaded with upload-app.sh), else the log page
+//   /            the editor (files in LittleFS: fetched from the website, see fetch.ino, or upload-app.sh), else the log page
 //   ws://<board>:81/ws   64-byte HID reports, both ways (binary). The editor sends text "hello" (and "ping"); the board answers
 //                "pedal 1" / "pedal 0", and sends that again when the pedal comes or goes
 //   /debug       log page (refreshes itself);  /log  the log as plain text
 //   /regs        USB controller registers (host mode, port power, D+/D- line state)
 //   /send?cmd=b0&data=00   sends one command to the pedal (hex), e.g. cmd=00 = connect, cmd=b0&data=00 = current preset
 //   /files       POST multipart: stores files for the editor;  /update  POST the firmware .bin
+//   /fetch       POST: download the editor from the website again (button on /debug)
 // ponytail: /files and /update have no password: anyone on your Wi-Fi can use them. Add one if the board leaves home.
 // Build with "USB CDC On Boot" disabled: the USB port belongs to the pedal now. To flash again, hold BOOT while plugging in.
 #include <WiFi.h>
@@ -17,6 +18,9 @@
 #include <Preferences.h>
 #include <HTTPUpdateServer.h>
 #include <LittleFS.h>
+#include <HTTPClient.h>
+#include <NetworkClientSecure.h>
+#include <vector>
 #include <esp_http_server.h>
 #include <lwip/sockets.h>
 #include "usb/usb_host.h"
@@ -269,7 +273,8 @@ void handleDebug() {
     "<title>DNAfx bridge</title><body style='font:13px monospace;background:#16181c;color:#ddd'>"
     "<p><a style='color:#f2a93b' href='/send?cmd=00'>send connect</a> &middot; "
     "<a style='color:#f2a93b' href='/send?cmd=b0&data=00'>read current preset</a> &middot; "
-    "<a style='color:#f2a93b' href='/wifi'>home Wi-Fi</a></p><pre>" + body + "</pre>");
+    "<a style='color:#f2a93b' href='/wifi'>home Wi-Fi</a> &middot; "
+    "<form method=post action=/fetch style=display:inline><button>update editor from the website</button></form></p><pre>" + body + "</pre>");
 }
 
 void handleRoot() {
@@ -323,14 +328,21 @@ void handleWifi() {
   if (web.method() == HTTP_POST) {
     Preferences p; p.begin("bridge", false);
     p.putString("ssid", web.arg("ssid")); p.putString("pass", web.arg("pass")); p.end();
-    web.send(200, "text/html", "<meta name=viewport content='width=device-width'><body style='font:15px system-ui'>Saved. Restarting; then open http://dnafx-bridge.local on your home network.");
-    delay(500); ESP.restart();
+    WiFi.disconnect();
+    if (web.arg("ssid").length()) WiFi.begin(web.arg("ssid").c_str(), web.arg("pass").c_str());
+    for (int i = 0; i < 60 && WiFi.status() != WL_CONNECTED && web.arg("ssid").length(); i++) delay(250);   // up to 15 s
+    String ip = WiFi.localIP().toString();
+    web.send(200, "text/html", "<meta name=viewport content='width=device-width'><body style='font:17px system-ui;padding:1rem'>" + String(
+      WiFi.status() == WL_CONNECTED ? "Connected. Switch your phone back to your home Wi-Fi and open <b>http://" + ip + "</b> (write it down). "
+        "The first time, the board downloads the editor: give it a minute." : "Saved, but not connected (yet). Check the name and password: join DNAfx-bridge again and open http://192.168.4.1/wifi"));
+    return;
   }
+  String home = WiFi.status() == WL_CONNECTED ? "<p>Connected to your home Wi-Fi: <b>http://" + WiFi.localIP().toString() + "</b></p>" : "";
   web.send(200, "text/html",
     "<!doctype html><meta name=viewport content='width=device-width'><title>Wi-Fi</title>"
-    "<body style='font:15px system-ui;background:#16181c;color:#ddd;padding:1rem'><h3>Home Wi-Fi</h3>"
+    "<body style='font:15px system-ui;background:#16181c;color:#ddd;padding:1rem'><h3>Home Wi-Fi</h3>" + home +
     "<form method=post><p>Network<br><input name=ssid autocapitalize=off></p>"
-    "<p>Password<br><input name=pass type=password></p><button>Save and restart</button></form>"
+    "<p>Password<br><input name=pass type=password></p><button>Save and connect</button></form>"
     "<p>Leave the network empty to use only the board's own network.</p>");
 }
 
@@ -381,17 +393,20 @@ void setup() {
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP(AP_SSID, AP_PASS);
   WiFi.setSleep(false);   // modem sleep adds up to ~100 ms to every reply
-  WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t) { logf("home Wi-Fi: http://%s  (http://dnafx-bridge.local)", WiFi.localIP().toString().c_str()); },
-               ARDUINO_EVENT_WIFI_STA_GOT_IP);
+  if (!LittleFS.begin(true)) logf("LittleFS failed");
+  WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t) {
+    logf("home Wi-Fi: http://%s  (http://dnafx-bridge.local)", WiFi.localIP().toString().c_str());
+    if (!LittleFS.exists("/index.html")) startFetch();   // fresh board: get the editor from the website
+  }, ARDUINO_EVENT_WIFI_STA_GOT_IP);
   Preferences p; p.begin("bridge", true);
   String ssid = p.getString("ssid", ""), pass = p.getString("pass", ""); p.end();
   if (ssid.length()) { WiFi.begin(ssid.c_str(), pass.c_str()); logf("joining home Wi-Fi \"%s\"...", ssid.c_str()); }
   MDNS.begin("dnafx-bridge");
   MDNS.addService("http", "tcp", 80);
   outQ = xQueueCreate(64, 64); inQ = xQueueCreate(256, 64);
-  if (!LittleFS.begin(true)) logf("LittleFS failed");
   web.on("/", handleRoot); web.on("/debug", handleDebug); web.on("/send", handleSend); web.on("/log", handleLog);
   web.on("/wifi", handleWifi); web.on("/regs", handleRegs);
+  web.on("/fetch", HTTP_POST, [] { startFetch(); web.sendHeader("Location", "/debug"); web.send(303); });
   web.on("/files", HTTP_POST, [] { web.send(200, "text/plain", "ok"); }, handleUpload);
   updater.setup(&web);
   web.serveStatic("/", LittleFS, "/", "no-cache");
