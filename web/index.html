@@ -229,6 +229,22 @@
   #phone h3, #phone summary { margin:.4rem 0 0; font-size:.8rem; letter-spacing:.1em; color:var(--dim); text-transform:uppercase; }
   .pList button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); border-radius:0; background:none; padding:.75rem .3rem; font-size:16px; }
   .pList button.cur { color:var(--on); }
+  /* Touch screens where the board does not fit (iPad): square pedals in a grid, knobs in the popup (tap the name),
+     no cables; the effects-loop label becomes a row header. Desktop keeps the wide board. */
+  #board { container-type:inline-size; }
+  @media (pointer: coarse) { @container (max-width: 1540px) {
+    .cabinet { width:100%; height:auto; } .panel { height:auto; flex-wrap:wrap; justify-content:center; padding:12px; } .grille { min-height:40px; }
+    .board { padding:14px; overflow:visible; }
+    .row { display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:14px !important; width:auto !important; height:auto !important; }
+    .row > svg { display:none; }
+    .row > * { order:1; } .row > .loop { order:2; } .row > .fxloop, .row > .usb, .row > .expp { order:3; }
+    .loop { position:static; grid-column:1 / -1; width:auto !important; height:auto !important; border:0; border-top:1px dashed rgba(242,169,59,.45); border-radius:0; background:none; padding-top:6px; }
+    .loop span { position:static; padding:0; background:none; }
+    .box, .amplink, .port, .expp { width:auto; height:auto; aspect-ratio:1; }
+    .box { padding:10px 8px; } .box .knobs { display:none; } .box .chip { flex:1; }
+    .amplink .up { height:auto; flex:1; }
+    .port { justify-content:center; } .expp { justify-content:center; } .expp .treadle { height:60px; width:70px; } .expp .base { width:100%; }
+  } }
 </style>
 </head>
 <body>

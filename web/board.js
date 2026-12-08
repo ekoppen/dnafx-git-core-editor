@@ -186,7 +186,7 @@ export function renderBoard(root, { state, defs, selected, onSelect, onChange, s
       ...(brand ? [css(el('div', { className: 'br', textContent: brand }), `color:${ink}`)] : []),
       css(el('div', { className: 'nm', textContent: t.name }), `color:${ink}`));
     name.onclick = () => onSelect(i, true);
-    return css(el('div', { className: `box${w[0] ? '' : ' off'}` }, knobs, name,
+    return css(el('div', { className: `box${w[0] ? '' : ' off'}${i >= MODULES.indexOf('NS GATE') ? ' fxloop' : ''}` }, knobs, name,
       el('div', { className: 'bottom' }, el('span', { className: `led${w[0] ? ' on' : ''}` }), sw, css(el('span', { className: 'mod', textContent: m }), `color:${ink}`))),
     `background:${SHEEN}, ${bg};box-shadow:${shadow}`);
   });
