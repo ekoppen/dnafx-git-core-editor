@@ -115,7 +115,7 @@ function paint(state, defs, i) {
   return { bg, ink, edge: '', knob: { knob: null, mark: '#f4f4f4' }, chip: false, brand: '' };
 }
 
-const TOUCH_TRAVEL = 160;   // px of finger travel for the full range of a knob
+const TOUCH_TRAVEL = 160, DEAD_ZONE = 10;   // px of finger travel for the full range of a knob; px before it starts turning
 // A round knob with an invisible range input on top; dragging sideways turns it.
 function knob(p, w, idx, size, look, onChange) {
   const [lo, hi] = rawRange(p);
@@ -128,16 +128,20 @@ function knob(p, w, idx, size, look, onChange) {
   input.oninput = () => { w[idx] = +input.value; face.style.transform = turn(); out.textContent = display(p, w[idx]); onChange(false); };
   input.onchange = () => onChange(true);
   const wrap = el('div', { className: 'knob' }, el('span', { className: 'kl', textContent: p.name }), face, out, input);
-  // Touch: drag up or right to turn up (iOS only moves a range input from its thumb, which is invisible here).
+  // Touch: drag sideways to turn (iOS only moves a range input from its thumb, which is invisible here). Vertical
+  // swipes scroll the page (touch-action: pan-y), and a knob only turns after DEAD_ZONE px, so scrolling never turns it.
   wrap.onpointerdown = (e) => {
     if (e.pointerType === 'mouse') return;   // the mouse uses the range input
-    try { wrap.setPointerCapture(e.pointerId); } catch {}   // keeps the drag when the finger leaves the knob
-    const x0 = e.clientX, y0 = e.clientY, v0 = w[idx];
+    const x0 = e.clientX, v0 = w[idx];
+    let turning = false;
     wrap.onpointermove = (m) => {
-      const v = Math.max(lo, Math.min(hi, Math.round(v0 + ((m.clientX - x0) - (m.clientY - y0)) / TOUCH_TRAVEL * (hi - lo))));
+      const dx = m.clientX - x0;
+      if (!turning && Math.abs(dx) < DEAD_ZONE) return;
+      if (!turning) { turning = true; try { wrap.setPointerCapture(e.pointerId); } catch {} }   // keep the drag off the knob
+      const v = Math.max(lo, Math.min(hi, Math.round(v0 + (dx - Math.sign(dx) * DEAD_ZONE) / TOUCH_TRAVEL * (hi - lo))));
       if (v !== +input.value) { input.value = v; input.oninput(); }
     };
-    wrap.onpointerup = wrap.onpointercancel = () => { wrap.onpointermove = null; onChange(true); };
+    wrap.onpointerup = wrap.onpointercancel = () => { wrap.onpointermove = null; if (turning) onChange(true); };
   };
   return wrap;
 }
