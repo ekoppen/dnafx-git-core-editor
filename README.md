@@ -29,9 +29,9 @@
 
 Then make a backup first: the archive icon above the preset list saves all 200 presets to one file.
 
-| A pedal, opened large | First visit |
-|---|---|
-| ![A delay pedal opened large with all its knobs](docs/pedal.jpg) | ![The welcome screen with three steps](docs/welcome.jpg) |
+| A pedal, opened large | First visit | On a phone (Wi-Fi bridge) |
+|---|---|---|
+| ![A delay pedal opened large with all its knobs](docs/pedal.jpg) | ![The welcome screen with three steps](docs/welcome.jpg) | ![The phone view: current preset, previous/next, volume and the preset list](docs/phone.jpg) |
 
 > Independent project, **not an official product** of Harley Benton or Thomann. Use at your own risk and
 > make a backup first. Brand and amp names belong to their owners and are only used for comparison
