@@ -105,6 +105,7 @@ usb_transfer_t *xIn[N_IN] = {}, *xOut = nullptr;
 QueueHandle_t outQ, inQ;   // inQ: 64-byte reports from the pedal, for the editor
              // 64-byte reports waiting for the pedal; the client task sends them one at a time
 volatile bool outBusy = false, pedalReady = false;
+volatile int curPreset = 0;   // last preset the pedal reported (reply 0x16), 0 = not known yet
 
 void queueReport(const uint8_t *r) {
   if (xQueueSend(outQ, r, 0) != pdTRUE) nDrop++;
@@ -139,6 +140,7 @@ void onIn(usb_transfer_t *t) {
   if (!n) return;
   nIn++;
   memset(b + n, 0, 64 - n);
+  if (b[1] == 0xaa && b[2] == 0x55 && b[5] == 0x16) curPreset = b[6];   // [chunk len] aa 55 len len cmd data
   if (xQueueSend(inQ, b, 0) != pdTRUE) nDrop++;   // wsTask passes it on
 }
 
@@ -279,7 +281,7 @@ void handleDebug() {
   if (!guard()) return;
   xSemaphoreTake(logLock, portMAX_DELAY); String body = logText; xSemaphoreGive(logLock);
   body = "pedal " + String(pedalReady ? "ready" : "not connected") + " · editors " + apps() + " · reports in " + nIn + ", out " + nOut + ", lost " + nDrop + "\n\n" + body;
-  web.send(200, "text/html",
+  web.send(200, "text/html; charset=utf-8",
     "<!doctype html><meta name=viewport content='width=device-width'><meta http-equiv=refresh content=2>"
     "<title>DNAfx bridge</title><body style='font:13px monospace;background:#16181c;color:#ddd'>"
     "<p><a style='color:#f2a93b' href='/send?cmd=00'>send connect</a> &middot; "
@@ -353,7 +355,7 @@ void handleWifi() {
     Preferences p; p.begin("bridge", false); p.putString("admin", adminPass); p.end();
     updater.updateCredentials("admin", adminPass);
     logf("board password %s", adminPass.length() ? "set" : "removed");
-    web.send(200, "text/html", String(page) + (adminPass.length() ? "Password set. User name: <b>admin</b>." : "Password removed.") + " <a href=/wifi>back</a>");
+    web.send(200, "text/html; charset=utf-8", String(page) + (adminPass.length() ? "Password set. User name: <b>admin</b>." : "Password removed.") + " <a href=/wifi>back</a>");
     return;
   }
   if (web.method() == HTTP_POST) {
@@ -363,13 +365,13 @@ void handleWifi() {
     if (web.arg("ssid").length()) WiFi.begin(web.arg("ssid").c_str(), web.arg("pass").c_str());
     for (int i = 0; i < 60 && WiFi.status() != WL_CONNECTED && web.arg("ssid").length(); i++) delay(250);   // up to 15 s
     String ip = WiFi.localIP().toString();
-    web.send(200, "text/html", String(page) + (
+    web.send(200, "text/html; charset=utf-8", String(page) + (
       WiFi.status() == WL_CONNECTED ? "Connected. Switch your phone back to your home Wi-Fi and open <b>http://" + ip + "</b> (write it down). "
         "The first time, the board downloads the editor: give it a minute." : "Saved, but not connected (yet). Check the name and password: join DNAfx-bridge again and open http://192.168.4.1/wifi"));
     return;
   }
   String home = WiFi.status() == WL_CONNECTED ? "<p>Connected to your home Wi-Fi: <b>http://" + WiFi.localIP().toString() + "</b></p>" : "";
-  web.send(200, "text/html",
+  web.send(200, "text/html; charset=utf-8",
     "<!doctype html><meta name=viewport content='width=device-width'><title>Wi-Fi</title>"
     "<body style='font:15px system-ui;background:#16181c;color:#ddd;padding:1rem'><h3>Home Wi-Fi</h3>" + home +
     "<form method=post><p>Network<br><input name=ssid autocapitalize=off></p>"
@@ -388,6 +390,24 @@ void handleSend() {
   for (int i = 0; i + 1 < (int)hex.length() && n < (int)sizeof data; i += 2) data[n++] = strtol(hex.substring(i, i + 2).c_str(), nullptr, 16);
   sendFrame(strtol(web.arg("cmd").c_str(), nullptr, 16), data, n);
   web.sendHeader("Location", "/debug"); web.send(303);
+}
+
+// Remote preset switching (Home Assistant, Stream Deck...): /preset?n=12, /preset?next, /preset?prev; /preset = status.
+// Open like the editor's websocket, which can already do everything to the pedal.
+void handlePreset() {
+  web.sendHeader("Access-Control-Allow-Origin", "*");
+  int n = web.hasArg("n") ? web.arg("n").toInt() : 0;
+  if (web.hasArg("n") && (n < 1 || n > 200)) { web.send(400, "application/json", "{\"error\":\"n must be 1-200\"}"); return; }
+  if (web.hasArg("next") || web.hasArg("prev")) {
+    if (!curPreset) { web.send(409, "application/json", "{\"error\":\"current preset not known yet, use n\"}"); return; }
+    n = (curPreset + (web.hasArg("next") ? 0 : 198)) % 200 + 1;   // wraps 200 -> 1 and 1 -> 200
+  }
+  if (n) {
+    uint8_t d = n;
+    if (!sendFrame(0x96, &d, 1)) { web.send(503, "application/json", "{\"error\":\"no pedal\"}"); return; }
+    curPreset = n;
+  }
+  web.send(200, "application/json", String("{\"preset\":") + (curPreset ? String(curPreset) : "null") + ",\"pedal\":" + (dev ? "true" : "false") + "}");
 }
 
 esp_err_t onWs(httpd_req_t *req) {
@@ -444,7 +464,7 @@ void setup() {
   if (!outQ) outQ = xQueueCreate(64, 64);
   if (!inQ) inQ = xQueueCreate(256, 64);
   web.on("/", handleRoot); web.on("/debug", handleDebug); web.on("/send", handleSend); web.on("/log", handleLog);
-  web.on("/wifi", handleWifi); web.on("/regs", handleRegs);
+  web.on("/wifi", handleWifi); web.on("/regs", handleRegs); web.on("/preset", handlePreset);
   web.on("/fetch", HTTP_POST, [] { if (!guard()) return; startFetch(); web.sendHeader("Location", "/debug"); web.send(303); });
   web.on("/files", HTTP_POST, [] { upDenied ? web.send(401, "text/plain", "password needed") : web.send(200, "text/plain", "ok"); }, handleUpload);
   updater.setup(&web, "admin", adminPass);   // empty password: open

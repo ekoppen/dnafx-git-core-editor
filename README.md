@@ -105,6 +105,23 @@ Power the board before you plug in the pedal: a pedal that is already on keeps t
 A board password (set on `/wifi`, user `admin`) protects the settings, log and updates; the editor never needs it.
 With a password set: `BRIDGE_PASS=... bridge/upload-app.sh <board>`.
 
+**Switching presets remotely** (Home Assistant, Stream Deck, any software that can open a URL):
+
+| URL | Does |
+|---|---|
+| `http://dnafx-bridge.local/preset?n=12` | select P012 |
+| `http://dnafx-bridge.local/preset?next` / `?prev` | next / previous preset (wraps 200 ↔ 1) |
+| `http://dnafx-bridge.local/preset` | only report |
+
+Every call answers `{"preset":12,"pedal":true}` (`null` until the pedal has reported a preset). No password needed:
+anyone on your Wi-Fi can switch presets, just as anyone there can open the editor. Home Assistant:
+
+```yaml
+rest_command:
+  dnafx_preset:
+    url: "http://dnafx-bridge.local/preset?n={{ n }}"
+```
+
 On a phone the editor shows its own screen: presets, volume, up to 5 favourites (kept on the board, so every device
 sees the same ones), the sound assistant, and the full editor under *Edit*.
 
