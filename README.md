@@ -110,7 +110,7 @@ With a password set: `BRIDGE_PASS=... bridge/upload-app.sh <board>`.
 | URL | Does |
 |---|---|
 | `http://dnafx-bridge.local/preset?n=12` | select P012 |
-| `http://dnafx-bridge.local/preset?next` / `?prev` | next / previous preset (wraps 200 ↔ 1) |
+| `http://dnafx-bridge.local/preset?n=next` / `?n=prev` | next / previous preset (wraps 200 ↔ 1) |
 | `http://dnafx-bridge.local/preset` | only report |
 
 Every call answers `{"preset":12,"pedal":true}` (`null` until the pedal has reported a preset). No password needed:

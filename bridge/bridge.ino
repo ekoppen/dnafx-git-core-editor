@@ -392,16 +392,16 @@ void handleSend() {
   web.sendHeader("Location", "/debug"); web.send(303);
 }
 
-// Remote preset switching (Home Assistant, Stream Deck...): /preset?n=12, /preset?next, /preset?prev; /preset = status.
+// Remote preset switching (Home Assistant, Stream Deck...): /preset?n=12, ?n=next, ?n=prev; /preset = status.
 // Open like the editor's websocket, which can already do everything to the pedal.
 void handlePreset() {
   web.sendHeader("Access-Control-Allow-Origin", "*");
-  int n = web.hasArg("n") ? web.arg("n").toInt() : 0;
-  if (web.hasArg("n") && (n < 1 || n > 200)) { web.send(400, "application/json", "{\"error\":\"n must be 1-200\"}"); return; }
-  if (web.hasArg("next") || web.hasArg("prev")) {
-    if (!curPreset) { web.send(409, "application/json", "{\"error\":\"current preset not known yet, use n\"}"); return; }
-    n = (curPreset + (web.hasArg("next") ? 0 : 198)) % 200 + 1;   // wraps 200 -> 1 and 1 -> 200
-  }
+  String a = web.arg("n");   // the web server drops arguments without a value, so no bare ?next
+  int n = a.toInt();
+  if (a == "next" || a == "prev") {
+    if (!curPreset) { web.send(409, "application/json", "{\"error\":\"current preset not known yet, use n=1-200\"}"); return; }
+    n = (curPreset + (a == "next" ? 0 : 198)) % 200 + 1;   // wraps 200 -> 1 and 1 -> 200
+  } else if (web.hasArg("n") && (n < 1 || n > 200)) { web.send(400, "application/json", "{\"error\":\"n must be 1-200, next or prev\"}"); return; }
   if (n) {
     uint8_t d = n;
     if (!sendFrame(0x96, &d, 1)) { web.send(503, "application/json", "{\"error\":\"no pedal\"}"); return; }
