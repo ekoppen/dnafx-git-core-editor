@@ -104,6 +104,10 @@ Power the board before you plug in the pedal: a pedal that is already on keeps t
 (press RST on the board if that happens).
 A board password (set on `/wifi`, user `admin`) protects the settings, log and updates; the editor never needs it.
 With a password set: `BRIDGE_PASS=... bridge/upload-app.sh <board>`.
+With a password set, `/wifi` can also keep your Anthropic API key for the sound assistant: on a phone or iPad the
+*Key* button then fetches it after asking the board password, instead of you typing the key. It is only stored and
+handed out behind that password (removing the password deletes it), and it crosses your Wi-Fi unencrypted when
+fetched: use it on your own network only.
 
 **Switching presets remotely** (Home Assistant, Stream Deck, any software that can open a URL):
 

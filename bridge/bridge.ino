@@ -350,12 +350,14 @@ void handleRegs() {
 void handleWifi() {
   if (!guard()) return;
   const char *page = "<meta name=viewport content='width=device-width'><body style='font:17px system-ui;padding:1rem'>";
+  if (web.method() == HTTP_POST && aiKeyPost(page)) return;
   if (web.method() == HTTP_POST && !web.hasArg("ssid")) {   // the board-password form
     adminPass = web.hasArg("noadmin") ? "" : web.arg("admin");
     Preferences p; p.begin("bridge", false); p.putString("admin", adminPass); p.end();
     updater.updateCredentials("admin", adminPass);
+    if (!adminPass.length()) aiKeyClear();   // the key is only kept behind a password
     logf("board password %s", adminPass.length() ? "set" : "removed");
-    web.send(200, "text/html; charset=utf-8", String(page) + (adminPass.length() ? "Password set. User name: <b>admin</b>." : "Password removed.") + " <a href=/wifi>back</a>");
+    web.send(200, "text/html; charset=utf-8", String(page) + (adminPass.length() ? "Password set. User name: <b>admin</b>." : "Password removed, and the stored API key with it.") + " <a href=/wifi>back</a>");
     return;
   }
   if (web.method() == HTTP_POST) {
@@ -380,7 +382,7 @@ void handleWifi() {
     "<h3>Board password</h3><p>For this page, updates and the log. User name <b>admin</b>. The editor never asks for it.</p>"
     "<form method=post><p><input name=admin type=password autocomplete=new-password required></p><button>Set password</button></form>" +
     String(adminPass.length() ? "<form method=post><input type=hidden name=noadmin value=1><button>Remove password</button></form>"
-                              : "<p><small>Not set: anyone on your Wi-Fi can change the board.</small></p>"));
+                              : "<p><small>Not set: anyone on your Wi-Fi can change the board.</small></p>") + aiKeyForm());
 }
 
 void handleSend() {
@@ -464,7 +466,7 @@ void setup() {
   if (!outQ) outQ = xQueueCreate(64, 64);
   if (!inQ) inQ = xQueueCreate(256, 64);
   web.on("/", handleRoot); web.on("/debug", handleDebug); web.on("/send", handleSend); web.on("/log", handleLog);
-  web.on("/wifi", handleWifi); web.on("/regs", handleRegs); web.on("/preset", handlePreset);
+  web.on("/wifi", handleWifi); web.on("/regs", handleRegs); web.on("/preset", handlePreset); web.on("/aikey", handleAiKey);
   web.on("/fetch", HTTP_POST, [] { if (!guard()) return; startFetch(); web.sendHeader("Location", "/debug"); web.send(303); });
   web.on("/files", HTTP_POST, [] { upDenied ? web.send(401, "text/plain", "password needed") : web.send(200, "text/plain", "ok"); }, handleUpload);
   updater.setup(&web, "admin", adminPass);   // empty password: open

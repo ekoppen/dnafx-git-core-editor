@@ -1,5 +1,6 @@
 // Sound assistant: a description ("warm blues crunch", "The Edge") becomes a preset, made by Claude.
-// The browser calls the Anthropic API directly with the user's own key, kept in localStorage.
+// The browser calls the Anthropic API directly with the user's own key, kept in localStorage
+// (on the Wi-Fi bridge it can be fetched once from the board, behind the board password: bridge/aikey.ino).
 import { MODULES } from './protocol.js';
 import { rawRange, display } from './model.js';
 
@@ -222,8 +223,20 @@ export function initAssistant({ defs, basedOn, status, getState, setState, getLi
   $('chips').replaceChildren(...CHIPS.map((c) => { const b = el('button', { type: 'button', textContent: c }); b.onclick = () => send(c); return b; }));
   $('aiNew').onclick = () => { chat = []; note = ''; suggestions.length = 0; hello(); status('new conversation'); };
   const showKey = () => { $('aiKey').textContent = getKey() ? 'Key ✓' : 'Key'; };
-  $('aiKey').onclick = () => {
-    const k = prompt('Anthropic API key (stored only in this browser; empty = remove):', '');
+  // Editor served by the bridge, no key yet: fetch it from the board (the browser asks for the board password).
+  const fromBoard = async () => {
+    if (location.protocol !== 'http:' || getKey()) return false;
+    try {
+      const r = await fetch('/aikey', { cache: 'no-store' });
+      if (!r.ok) return false;   // no board password, no key stored, wrong password or cancelled
+      setKey((await r.text()).trim());
+      status('API key fetched from the bridge', 'ok');
+      return true;
+    } catch { return false; }
+  };
+  $('aiKey').onclick = async () => {
+    if (await fromBoard()) return showKey();
+    const k = prompt('Anthropic API key (stored in this browser; empty = remove):', '');
     if (k !== null) { setKey(k.trim()); showKey(); }
   };
   $('chatToggle').onclick = () => localStorage.setItem('nochat', document.body.classList.toggle('nochat') ? '1' : '');
