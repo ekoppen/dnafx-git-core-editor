@@ -82,3 +82,7 @@ function requestDevice() {
 hid.requestDevice = requestDevice;
 
 if (host) Object.defineProperty(navigator, 'hid', { value: hid, configurable: true });
+
+// Gear in the header: the board's own settings page (Wi-Fi, board password, API key), in a new tab.
+const gear = document.getElementById('boardSettings');
+if (host && gear) { gear.hidden = false; gear.onclick = () => window.open(`http://${host}/wifi`, '_blank'); }
